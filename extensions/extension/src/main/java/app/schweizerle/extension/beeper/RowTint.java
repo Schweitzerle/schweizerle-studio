@@ -122,7 +122,9 @@ public final class RowTint {
 
     /** Invoked only for Settled, before Beeper animates the swipe action colour. */
     public static long settledColor(long original) {
-        return isEnabled() && clearIdle ? 0L : original;
+        // Reads the settings. Beeper's own rows let the background through as well.
+        isEnabled();
+        return clearIdle ? 0L : original;
     }
 
     public static long tint(long color) {

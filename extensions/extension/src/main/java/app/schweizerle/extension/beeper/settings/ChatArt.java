@@ -23,7 +23,9 @@ final class ChatArt {
     static final float AVATAR_X = 64f, AVATAR_Y = 42f;
     static final int DAY = 24 * 60;
     static final String[] DAYS = {"Heute", "Gestern", "Mittwoch", "Dienstag"};
-    private static final float PULL_DP = 62f, MARGIN = 14f, PAD = 14f, LINE = 20f, GAP = 10f;
+    /** How far a message has to be pulled for an answer. */
+    static final float PULL_DP = 62f;
+    private static final float MARGIN = 14f, PAD = 14f, LINE = 20f, GAP = 10f;
     private static final float DATE_TOP = StageArt.HEADER + 10, DATE_HEIGHT = 25f, COMPOSER = 62f, DIVIDER = 34f, CORNER = 18f;
     private static final float SWEEP_MS = 680f, POP_MS = 420f, DAWN_MS = 1100f;
     /** From the newest message upwards. Null stands for the line above new messages. */
@@ -80,6 +82,11 @@ final class ChatArt {
         float bottom = h - COMPOSER - GAP;
         float top = bottom - MESSAGES[0].height() - DIVIDER - 2 * GAP - MESSAGES[2].height();
         return new RectF(6, Math.max(DATE_TOP + DATE_HEIGHT + 4, top - 6), w - 6, bottom + 6);
+    }
+
+    /** Upper edge of what is new: the line above it and the newest message. */
+    float newest(float h) {
+        return h - COMPOSER - GAP - MESSAGES[0].height() - GAP - DIVIDER;
     }
 
     /** Whether something small is still moving: the light on the date, the drop or the dawn. */
@@ -210,7 +217,8 @@ final class ChatArt {
         c.restore();
     }
 
-    private void puck(Canvas c, Draft d, float x, float y) {
+    /** The drop behind a pulled message. */
+    void puck(Canvas c, Draft d, float x, float y) {
         if (!REPLY.get(d)) return;
         float pop = armed ? Math.min(1f, (SystemClock.uptimeMillis() - armedAt) / POP_MS) : 0f;
         c.save();

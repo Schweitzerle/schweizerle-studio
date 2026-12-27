@@ -8,8 +8,12 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 from zipfile import ZipFile
+
+ATTEMPTS = 3
+RETRY_SECONDS = 15
 
 root = Path(__file__).resolve().parents[1]
 version = json.loads((root / "patches-list.json").read_text())["version"]
@@ -26,6 +30,17 @@ if not notes:
 
 def run(*command: str, cwd: Path = public) -> str:
     return subprocess.run(command, cwd=cwd, check=True, text=True, stdout=subprocess.PIPE).stdout.strip()
+
+
+def create_release(*arguments: str) -> None:
+    """Create the release. A network error is tried again, but only while GitHub holds nothing of it."""
+    for attempt in range(ATTEMPTS):
+        if subprocess.run(["gh", "release", "create", tag, *arguments, "--repo", repo], cwd=public, check=False).returncode == 0:
+            return
+        time.sleep(RETRY_SECONDS)
+        if tag in run("gh", "api", f"repos/{repo}/releases", "--jq", ".[].tag_name").splitlines():
+            raise RuntimeError(f"{tag} is only half there. Compare its files with {staged} before you go on")
+    raise RuntimeError(f"No release after {ATTEMPTS} attempts. The tag {tag} is pushed, main is not")
 
 
 subprocess.run(["sha256sum", "--check", "--quiet", "SHA256SUMS"], cwd=staged, check=True)
@@ -64,6 +79,6 @@ if not exists:
 # The download goes first: Morphe must never see a manifest whose file is missing.
 run("git", "push", "--quiet", "origin", tag)
 assets = [str(path) for path in sorted(staged.iterdir()) if path.name != "patches-bundle.json"]
-run("gh", "release", "create", tag, *assets, "--repo", repo, "--verify-tag", "--title", tag, "--notes", notes[1].strip())
+create_release(*assets, "--verify-tag", "--title", tag, "--notes", notes[1].strip())
 run("git", "push", "--quiet", "origin", "main")
 print(f"Published https://github.com/{repo}/releases/tag/{tag}")

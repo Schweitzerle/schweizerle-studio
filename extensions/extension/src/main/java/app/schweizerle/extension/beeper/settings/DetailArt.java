@@ -193,7 +193,15 @@ final class DetailArt {
         a.label(c, QUOTE, QUOTE_X + 13, quoteTop + 22, 13.5f, a.secondary, false);
         thread(c, style, quoteTop + QUOTE_H / 2, top - 3);
         replyTop = top;
-        answer(c, d, top, w, h, bends);
+        if (chat.pull <= 0) {
+            answer(c, d, top, w, h, bends);
+            return;
+        }
+        chat.puck(c, d, MARGIN + 18, top + REPLY_H / 2);
+        c.save();
+        c.translate(chat.pull * ChatArt.PULL_DP, 0);
+        answer(c, d, top, w, h, false);
+        c.restore();
     }
 
     private void answer(Canvas c, Draft d, float top, float w, float h, boolean bends) {

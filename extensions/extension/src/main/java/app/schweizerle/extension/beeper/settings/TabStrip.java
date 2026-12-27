@@ -13,7 +13,7 @@ import android.widget.TextView;
 
 import app.schweizerle.extension.beeper.Landscape;
 
-/** Text tabs, or tools with an icon. One short line of light marks the chosen one and glides over. */
+/** The tabs at the bottom. One short line of light marks the chosen one and glides over. */
 final class TabStrip extends LinearLayout {
     interface Listener {
         void onPick(int index);
@@ -24,7 +24,6 @@ final class TabStrip extends LinearLayout {
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float dp;
-    private final boolean icons;
     private int selected = -1;
     private float position;
     private ValueAnimator glide;
@@ -32,20 +31,15 @@ final class TabStrip extends LinearLayout {
     TabStrip(Context context, String[] titles, SectionIcon.Glyph[] glyphs, Listener listener) {
         super(context);
         dp = getResources().getDisplayMetrics().density;
-        icons = glyphs != null;
         setWillNotDraw(false);
         setLayoutDirection(LAYOUT_DIRECTION_LTR);
         for (int i = 0; i < titles.length; i++) {
             int index = i;
             LinearLayout tab = Ui.column(context);
             tab.setGravity(Gravity.CENTER);
-            tab.setMinimumHeight(Ui.dp(context, icons ? 60 : 46));
-            if (icons) {
-                tab.addView(new SectionIcon(context, glyphs[i]), Ui.dp(context, 28), Ui.dp(context, 28));
-            } else {
-                tab.setPadding(Ui.dp(context, i == 0 ? 2 : 14), 0, Ui.dp(context, 14), 0);
-            }
-            TextView title = Ui.label(context, titles[i], icons ? 11.5f : 16, Palette.MUTED);
+            tab.setMinimumHeight(Ui.dp(context, 60));
+            tab.addView(new SectionIcon(context, glyphs[i]), Ui.dp(context, 28), Ui.dp(context, 28));
+            TextView title = Ui.label(context, titles[i], 12, Palette.MUTED);
             title.setTypeface(Ui.MEDIUM);
             title.setSingleLine();
             title.setGravity(Gravity.CENTER);
@@ -56,7 +50,7 @@ final class TabStrip extends LinearLayout {
                 if (index != selected) v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
                 listener.onPick(index);
             });
-            addView(tab, icons ? Ui.weight() : new LayoutParams(Ui.WRAP, Ui.WRAP));
+            addView(tab, Ui.weight());
         }
     }
 
@@ -86,7 +80,7 @@ final class TabStrip extends LinearLayout {
 
     private float centre(int index) {
         View tab = getChildAt(Math.max(0, Math.min(getChildCount() - 1, index)));
-        return (tab.getLeft() + tab.getPaddingLeft() + tab.getRight() - tab.getPaddingRight()) / 2f;
+        return (tab.getLeft() + tab.getRight()) / 2f;
     }
 
     @Override
@@ -97,7 +91,7 @@ final class TabStrip extends LinearLayout {
         float x = centre(from) + (centre(from + 1) - centre(from)) * part;
         // The mark stretches while it travels.
         float half = MARK_WIDTH_DP * dp * (.5f + .55f * (float) Math.sin(Math.PI * part));
-        float y = icons ? 1.5f * dp : getHeight() - 5 * dp;
+        float y = MARK_DP * dp / 2;
         paint.setColor(Palette.ACCENT);
         canvas.drawRoundRect(x - half, y - MARK_DP * dp / 2, x + half, y + MARK_DP * dp / 2, 2 * dp, 2 * dp, paint);
     }

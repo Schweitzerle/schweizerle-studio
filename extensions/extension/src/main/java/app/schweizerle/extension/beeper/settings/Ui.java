@@ -1,8 +1,12 @@
 package app.schweizerle.extension.beeper.settings;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -47,6 +51,12 @@ final class Ui {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(MATCH, WRAP);
         params.setMargins(dp(context, side), dp(context, top), dp(context, side), dp(context, bottom));
         return params;
+    }
+
+    /** Answers to a finger with the accent colour and is otherwise invisible. */
+    static Drawable pressable() {
+        return new RippleDrawable(ColorStateList.valueOf(Palette.ACCENT & 0x00FFFFFF | 0x2E000000), null,
+                new ColorDrawable(0xFFFFFFFF));
     }
 
     static GradientDrawable rounded(Context context, int fill, int edge, int radius) {

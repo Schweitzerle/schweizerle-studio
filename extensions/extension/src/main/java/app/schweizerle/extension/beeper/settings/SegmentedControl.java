@@ -55,8 +55,10 @@ final class SegmentedControl extends LinearLayout {
         this.listener = listener;
     }
 
+    /** @param index -1 if none of them fits */
     void setSelected(int index, boolean animate) {
-        if (index == selected || index < 0 || index >= getChildCount()) return;
+        if (index == selected || index < -1 || index >= getChildCount()) return;
+        boolean appears = selected < 0;
         selected = index;
         for (int i = 0; i < getChildCount(); i++) {
             TextView label = (TextView) getChildAt(i);
@@ -64,7 +66,7 @@ final class SegmentedControl extends LinearLayout {
             label.setTextColor(i == index ? Palette.ACCENT : Palette.MUTED);
         }
         if (slide != null) slide.cancel();
-        if (!animate) {
+        if (!animate || appears || index < 0) {
             position = index;
             invalidate();
             return;
@@ -86,6 +88,7 @@ final class SegmentedControl extends LinearLayout {
         paint.setColor(Palette.FIELD);
         rect.set(0, 0, getWidth(), getHeight());
         canvas.drawRoundRect(rect, 14 * density, 14 * density, paint);
+        if (selected < 0) return;
         paint.setColor(Palette.RAISED);
         rect.set(position * width + gap, gap, (position + 1) * width - gap, getHeight() - gap);
         canvas.drawRoundRect(rect, 11 * density, 11 * density, paint);

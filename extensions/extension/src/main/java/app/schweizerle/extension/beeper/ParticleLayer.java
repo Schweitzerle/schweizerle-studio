@@ -21,6 +21,7 @@ public final class ParticleLayer extends View {
     public static final float PREVIEW_HEADER = 74f;
     private static final float TOOLBAR = 64f, DOCK = 86f, STATUS = 24f, EDGE = 26f;
     private static final long CALM_FRAME_MS = 33L;
+    private static final float ARRIVAL_MS = 900f;
 
     private final ParticleField field = new ParticleField();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -30,7 +31,7 @@ public final class ParticleLayer extends View {
     private String rows = NONE, top = NONE;
     private float detail, headerDetail, density, force, scale, lastX, lastY;
     private boolean dark, dragging;
-    private long clock, movedAt;
+    private long clock, since, movedAt;
 
     public ParticleLayer(Context context, boolean preview) {
         super(context);
@@ -45,8 +46,7 @@ public final class ParticleLayer extends View {
         String finish = p.getString(KEY_INBOX_FINISH, NONE);
         boolean link = p.getBoolean(KEY_LINK_FINISH, true);
         String header = link ? finish : p.getString(KEY_HEADER_FINISH, NONE);
-        if (!glassBars(p) || Surfaces.BARS_CLEAR.equals(Surfaces.barStyle())) header = NONE;
-        if (RowGlass.LIST_OFF.equals(p.getString(KEY_LIST_STYLE, DEFAULT_LIST_STYLE))) finish = NONE;
+        if (!glassBars(p)) return null;
         if (!animated(finish) && !animated(header)) return null;
         ParticleLayer layer = new ParticleLayer(parent.getContext(), false);
         layer.configure(finish, header, p.getFloat(KEY_INBOX_DETAIL, DEFAULT_DETAIL),
@@ -67,8 +67,6 @@ public final class ParticleLayer extends View {
 
     void tone(int base) {
         dark = SchemeColors.isDark(base);
-        Sprites.prepare(rows, !dark);
-        Sprites.prepare(top, !dark);
         invalidate();
     }
 
@@ -76,7 +74,7 @@ public final class ParticleLayer extends View {
         boolean visible = enabled && density > 0 && Landscape.motion(true)
                 && (animated(rows) && detail > 0 || animated(top) && headerDetail > 0);
         if (visible == (getVisibility() == VISIBLE)) return;
-        clock = 0;
+        clock = since = 0;
         release();
         setVisibility(visible ? VISIBLE : INVISIBLE);
     }
@@ -118,7 +116,9 @@ public final class ParticleLayer extends View {
     @Override
     protected void onDraw(Canvas c) {
         if (!hasWindowFocus() || !isShown() || !Landscape.motion(true) || getHeight() == 0 || getWidth() == 0) return;
+        if (waits(rows) | waits(top)) return;
         long now = SystemClock.uptimeMillis();
+        if (since == 0) since = now;
         float dt = clock == 0 ? 0 : Math.min(.05f, (now - clock) * .001f);
         clock = now;
         scale = getResources().getDisplayMetrics().density;
@@ -127,6 +127,7 @@ public final class ParticleLayer extends View {
         float bar = preview ? 0 : insets == null ? STATUS : insets.getSystemWindowInsetTop() / scale;
         float split = bar + (preview ? PREVIEW_HEADER : TOOLBAR), end = h - (preview ? 0 : DOCK);
         field.advance(dt, w, h, density, air(animated(rows) ? rows : top));
+        float arrival = ramp(0, ARRIVAL_MS, now - since);
         c.save();
         c.scale(scale, scale);
         c.clipRect(0, bar, w, end);
@@ -138,12 +139,18 @@ public final class ParticleLayer extends View {
                 boolean header = s.y < split;
                 String style = header ? top : rows;
                 float room = Math.min(1, Math.min(s.y - bar, end - s.y) / EDGE + 1);
-                if (animated(style) && room > 0) speck(c, s, style, (header ? headerDetail : detail) * room * calm(s, header, w), h);
+                float strength = (header ? headerDetail : detail) * room * arrival * calm(s, header, w);
+                if (animated(style) && room > 0) speck(c, s, style, strength, h);
             }
         }
         c.restore();
         if (field.isStirred()) postInvalidateOnAnimation();
         else postInvalidateDelayed(CALM_FRAME_MS);
+    }
+
+    /** Whether the pictures of a decor are still being computed. */
+    private boolean waits(String kind) {
+        return animated(kind) && !Sprites.isReady(kind, !dark, this::postInvalidate);
     }
 
     /** Words stay readable: the text columns of list and header get less of everything. */

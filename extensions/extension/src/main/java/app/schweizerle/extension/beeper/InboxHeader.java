@@ -37,15 +37,11 @@ public final class InboxHeader {
     private final RectF bar = new RectF();
     private RuntimeShader shader;
     private int lastAccent, lastBase, lastLeft, lastRight;
-    private InboxFinish art;
-    private String lastFinish;
-    private float lastDetail, artHeight, artWidth;
     private final float[] hsv = new float[3];
     private float lastW, lastH;
 
     public void draw(Canvas c, float width, float inset, float dp, int base, int accent,
-                     String mode, float progress, int left, int right, float strength,
-                     float reach, String finish, float detail) {
+                     String mode, float progress, int left, int right, float strength, float reach) {
         if (width <= 0 || dp <= 0 || Surfaces.BARS_CLEAR.equals(mode)) return;
         // The studio omits the status and filter areas and uses a compact toolbar.
         float height = inset + (inset > 0 ? 64 : 49)*dp;
@@ -58,19 +54,6 @@ public final class InboxHeader {
             float extent = height + (inset > 0 ? 56+200*reach : 50+120*reach)*dp;
             light(c,width,extent,base,accent,contact ? left : 0,contact ? right : 0,
                     progress,strength,wave);
-        }
-        if (!InboxFinish.NONE.equals(finish)) {
-            if (art == null || !finish.equals(lastFinish) || lastDetail != detail ||
-                    artWidth != width || artHeight != height) {
-                artWidth = width;
-                artHeight = height;
-                lastDetail = detail;
-                lastFinish = finish;
-                art = new InboxFinish(finish,detail,width,height,dp,base,accent,accent,true);
-            }
-            // The colours of the two uppermost chats run through the decor as well.
-            art.colors(left == 0 ? accent : RowGlass.onPaper(left, base), right == 0 ? accent : RowGlass.onPaper(right, base));
-            art.header(c,inset);
         }
     }
 

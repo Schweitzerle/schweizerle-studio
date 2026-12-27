@@ -2,7 +2,7 @@
 
 Mit **Studio** kannst du das Aussehen von Beeper 4.64.0 anpassen. Das Projekt ist unabhängig von Beeper und Morphe. Die Oberfläche des Editors ist auf Deutsch.
 
-Öffne in Beeper **Einstellungen → Schweizerle patches** unter „Labs“. Oben siehst du Postfach, Chat oder Menüs mit Beispieldaten, unten liegen die Werkzeuge dazu. Was du antippst, erscheint sofort in der Vorschau. Beeper selbst ändert sich erst mit **Übernehmen**.
+Öffne in Beeper **Einstellungen → Schweizerle patches** unter „Labs“. Oben siehst du Beeper mit Beispieldaten, unten wählst du aus. Was du antippst, erscheint sofort in der Vorschau. Beeper selbst ändert sich erst mit **Übernehmen**.
 
 ![Das Studio](docs/design/studio/studio.webp)
 
@@ -21,14 +21,16 @@ Mit **Studio** kannst du das Aussehen von Beeper 4.64.0 anpassen. Das Projekt is
 
 ## Das Studio
 
-- **Looks** stellen Postfach, Chat und Menüs gemeinsam um. Zwölf sind dabei, eigene kannst du dazu speichern. Ein langer Druck löscht einen eigenen Look.
-- Die Pfeile oben nehmen Schritte zurück oder wiederholen sie. Der halb gefüllte Kreis zeigt den Stand vor deinen Änderungen, Sonne und Mond wechseln zwischen Hell und Dunkel.
-- Die Vorschau lässt sich anfassen: Wische durch die Liste, zieh im Chat am Datum oder an der untersten Nachricht. Tippst du auf ein Element, öffnet sich das passende Werkzeug.
+- Ein **Look** gilt immer für alles zusammen: Postfach, Chat und Menüs. Dreizehn sind dabei. **Sichern** legt deinen eigenen Stand als „Meins 1“ bis „Meins 3“ ab, ein langer Druck löscht ihn wieder.
+- **Effekte** bestimmt, wie viel los ist: Ruhig, Normal oder Lebendig. Die Wahl bleibt, wenn du einen mitgelieferten Look antippst.
+- **Postfach**, **Chat** und **Menüs** listen ihre Teile auf. Tippst du auf einen, siehst du die Auswahl dazu, Stärken liegen unter „Feinheiten“.
+- Die Vorschau lässt sich anfassen: Wische durch die Liste, zieh im Chat am Datum oder an der untersten Nachricht. Tippst du auf ein Element, öffnet sich seine Auswahl. Hältst du die Vorschau, siehst du den Stand vor deinen Änderungen.
+- Die Pfeile oben erscheinen nach der ersten Änderung und nehmen Schritte zurück oder wiederholen sie. Sonne und Mond wechseln zwischen Hell und Dunkel.
 - Ein Doppeltipp setzt einen Regler auf seinen Startwert zurück. Die kleine Kerbe zeigt, wo der liegt.
 
 ### Postfach
 
-**Hintergrund**, **Kopfzeile**, **Zeilen** und **Dekor** sind frei kombinierbar. Die Farben der Zeilen kommen aus den lokal gespeicherten Profilbildern. **Profilfarben** regelt, wie viel davon die Themefarbe ersetzt. Ungelesene Chats leuchten stärker, stummgeschaltete bleiben ruhig. Bei der Kopfzeile „Kontakt“ folgt das Licht den obersten sichtbaren Chats.
+**Hintergrund**, **Kopfzeile**, **Chatliste** und **Dekor** sind frei kombinierbar. Die Farben der Zeilen kommen aus den lokal gespeicherten Profilbildern. **Profilfarben** regelt, wie viel davon die Themefarbe ersetzt. Ungelesene Chats leuchten stärker, stummgeschaltete bleiben ruhig. Bei der Kopfzeile „Kontakt“ folgt das Licht den obersten sichtbaren Chats.
 
 | Sakura | Glühwürmchen | Schnee |
 | --- | --- | --- |
@@ -38,7 +40,9 @@ Mit **Studio** kannst du das Aussehen von Beeper 4.64.0 anpassen. Das Projekt is
 | **Neon** | **Papier** | **Filz** |
 | ![Neon](docs/design/studio/neon.webp) | ![Papier](docs/design/studio/papier.webp) | ![Filz](docs/design/studio/filz.webp) |
 
-Bei Sakura, Glühwürmchen, Schnee, Glut, Riff und Astral bewegt sich auch die Luft. Nahes ist größer, unscharf und zieht beim Scrollen weiter mit. Dein Finger schiebt es zur Seite, nur Glühwürmchen kommen zu ihm. **Dichte** und **Fingerkraft** regeln das, der Schalter **Partikel** stellt es ab. Bei Neon brennen nur die Röhren ungelesener Chats.
+Ein Dekor ist ein einziges Bild, das hinter Kopfzeile und Chats durchläuft. Die Kopfzeile kann auch ein eigenes bekommen, dann gehen beide weich ineinander über.
+
+Bei Sakura, Glühwürmchen, Schnee, Glut, Riff und Astral bewegt sich auch die Luft. Nahes ist größer, unscharf und zieht beim Scrollen weiter mit. Dein Finger schiebt es zur Seite, nur Glühwürmchen kommen zu ihm. **Dichte** und **Fingerkraft** regeln das, der Schalter **Partikel** stellt es ab.
 
 ### Chat
 
@@ -59,13 +63,14 @@ Szenen, Glas und Dekor brauchen Android 13 oder höher. Sind Animationen in Andr
 ## Lokal bauen und prüfen
 
 - Mit eingerichtetem JDK, Android SDK und Morphe-Abhängigkeiten erzeugt `./gradlew buildAndroid` die Datei `patches/build/libs/patches-*.mpp`. Die Patches sind auf Beeper **4.64.0** abgestimmt. Andere Versionen sind ungeprüft.
+- Die [Gestaltungsregeln](docs/design/README.md) gelten für jede Änderung am Aussehen.
 - `tools/preview.sh` prüft die Einstellungen und baut `build/preview/studio.apk` aus demselben Menücode. Die separate Demo hat keine Netzwerkberechtigung und braucht kein Beeper-Konto. Sie verwendet einen lokalen Android-Debugschlüssel, JDK 17 oder neuer, SDK 36 und Build Tools 36.0.0.
 - Für einen Testklon neben der Original-App mit Morphe Desktop zusätzlich „Clone app“ aus dem offiziellen Bundle sowie „Rename permission group“ und „Change app name“ aus diesem Bundle wählen. Der Klon heißt „Beeper Liquid“. Für ein Update des Klons denselben Signaturschlüssel behalten. Die [Release-Anleitung](docs/RELEASE.md) beschreibt die Signatur und die Einrichtung einer eigenen Quelle.
 
 ## Enthaltene Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **Schweizerle Patches v1.3.0** · 11 Patches
+> **Schweizerle Patches v1.4.0** · 11 Patches
 
 <details open>
 <summary>📦 Beeper&nbsp;&nbsp;•&nbsp;&nbsp;11 Patches</summary>

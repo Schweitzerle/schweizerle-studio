@@ -45,8 +45,8 @@ files = set("""
 gradlew gradlew.bat gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties
 gradle/libs.versions.toml gradle.properties build.gradle.kts settings.gradle.kts
 patches/build.gradle.kts extensions/extension/build.gradle.kts extensions/extension/src/main/AndroidManifest.xml
-morphe-signing.pub patches-list.json package.json package-lock.json docs/RELEASE.md
-tools/preview.sh tools/verify_bundle.py tools/stage_release.py tools/publish_release.py
+morphe-signing.pub patches-list.json package.json package-lock.json docs/RELEASE.md docs/design/README.md
+tools/shade.py tools/preview.sh tools/verify_bundle.py tools/stage_release.py tools/publish_release.py
 """.split())
 for pattern in ("patches/src/**/*.kt", "extensions/extension/src/**/*.java", "tools/*.java",
                 "tools/fakes/*.java", ".github/scripts/generate_patches_readme.py"):
@@ -56,6 +56,9 @@ for name in files:
     path = root / name
     if path.resolve() != path or not path.is_file():
         raise ValueError(f"Invalid source path {name}")
+for target in re.findall(r"\]\((?!https?:|#)([^)#]+)", (root / "README.md").read_text()):
+    if target not in files:
+        raise ValueError(f"README.md links to {target}, which is not published")
 for line in (root / "gradle.properties").read_text().splitlines():
     if line.strip() and line.partition("=")[0].strip() not in {
             "org.gradle.parallel", "org.gradle.caching", "kotlin.code.style", "version"}:

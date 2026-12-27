@@ -8,7 +8,7 @@ import android.view.View;
 
 import static app.schweizerle.extension.beeper.settings.Options.Draft;
 
-/** A card with the part of the stage a variant changes, drawn from the current draft. */
+/** A card with the part of the stage a variant changes, or with inbox and chat for a whole look. */
 final class Swatch extends View {
     /** Size in dp of the screen the picture is cut from. */
     private static final float WIDTH = 340f, HEIGHT = 440f;
@@ -58,8 +58,6 @@ final class Swatch extends View {
                 return new float[]{0, 0, 190};
             case ROWS:
                 return new float[]{0, StageArt.HEADER, 208};
-            case DECOR:
-                return new float[]{0, StageArt.HEADER - 4, 122};
             case BUBBLES:
                 return new float[]{WIDTH - 172, art.chat.bubbles(WIDTH, HEIGHT).top - 8, 172};
             case MOMENTS:
@@ -70,13 +68,16 @@ final class Swatch extends View {
                 RectF popup = MenuArt.popup(WIDTH);
                 return new float[]{popup.left - 14, popup.top - 3, 170};
             default:
+                // A whole screen keeps the proportions of its card.
                 return new float[]{0, 0, WIDTH};
         }
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
-        if (ready) picture(canvas);
+        art.redraw = this::postInvalidate;
+        if (ready && tool == null) look(canvas);
+        else if (ready) picture(canvas);
         edge.setColor(isSelected() ? Palette.ACCENT : Palette.HAIRLINE);
         float line = (isSelected() ? 2.5f : 1f) * dp, r = radius * dp - line / 2;
         edge.setStrokeWidth(line);
@@ -87,16 +88,27 @@ final class Swatch extends View {
         float[] window = window();
         art.menus.open = tool == Tool.TILES ? 0 : 1;
         float scale = getWidth() / window[2];
-        // A whole screen keeps the proportions of its card.
         float height = window[2] == WIDTH ? getHeight() / scale : HEIGHT;
         canvas.save();
         canvas.scale(scale, scale);
         canvas.translate(-window[0], -window[1]);
         if (tool == Tool.INBOX_SCENE || tool == Tool.CHAT_SCENE) {
             art.backdrop(canvas, draft, tool.screen, WIDTH, height, false);
+        } else if (tool == Tool.DECOR) {
+            // Without chats, so that the whole picture can be seen.
+            art.backdrop(canvas, draft, tool.screen, WIDTH, height, false);
+            art.decor(canvas, draft, WIDTH, height);
         } else {
             art.draw(canvas, draft, tool.screen, WIDTH, height, false);
         }
+        canvas.restore();
+    }
+
+    private void look(Canvas canvas) {
+        float scale = getWidth() / WIDTH;
+        canvas.save();
+        canvas.scale(scale, scale);
+        art.pair(canvas, draft, WIDTH, getHeight() / scale);
         canvas.restore();
     }
 

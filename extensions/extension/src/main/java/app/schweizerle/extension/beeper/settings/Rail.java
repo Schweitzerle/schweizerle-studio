@@ -37,6 +37,7 @@ final class Rail extends HorizontalScrollView {
     private final Runnable paint = this::paintNext;
     private int selected = -1;
 
+    /** @param tool the part its pictures show, or null for whole looks */
     Rail(Context context, StageArt art, Tool tool, int widthDp, int heightDp, Source source) {
         super(context);
         this.art = art;
@@ -100,16 +101,11 @@ final class Rail extends HorizontalScrollView {
             v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
             source.onPick(index);
         });
-        place(card);
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(cardWidth, LinearLayout.LayoutParams.WRAP_CONTENT);
+        if (strip.getChildCount() > 0) size.leftMargin = Ui.dp(context, 10);
+        strip.addView(card, size);
         swatches.add(swatch);
         return card;
-    }
-
-    /** Something at the end of the strip that is not a card, like the button that saves a look. */
-    void place(View view) {
-        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(cardWidth, LinearLayout.LayoutParams.WRAP_CONTENT);
-        if (strip.getChildCount() > 0) size.leftMargin = Ui.dp(getContext(), 10);
-        strip.addView(view, size);
     }
 
     /** Follows the draft: selection and, if wanted, the pictures. */

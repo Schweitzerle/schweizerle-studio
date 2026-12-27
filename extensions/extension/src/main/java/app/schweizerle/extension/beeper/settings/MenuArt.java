@@ -40,8 +40,7 @@ final class MenuArt {
             float y = TOP + TILE * i;
             RectF box = new RectF(12, y, w - 12, y + TILE - 3);
             if (MenuSurface.LIST.equals(TILES.get(d))) {
-                MenuSurface.listTile(c, box, 1, corner * .7f, LIST_STYLE.get(d), INBOX_FINISH.get(d),
-                        INBOX_DETAIL.get(d), amount, a.base, a.primary);
+                MenuSurface.listTile(c, box, 1, corner * .7f, LIST_STYLE.get(d), amount, a.base, a.primary);
             } else {
                 MenuSurface.render(c, box, 1, corner * .7f, false, TILES.get(d), amount, a.base, a.primary);
             }

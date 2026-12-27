@@ -489,8 +489,9 @@ public final class AvatarBackdrop {
         final WeakReference<Activity> activity;
         private final InboxHeader header = new InboxHeader();
         private long revealStart;
-        private final float light, reach, detail;
-        private final String finish;
+        private final float light, reach;
+        private final InboxFinish decor = new InboxFinish();
+        private final InboxFinish.Look look = new InboxFinish.Look();
 
         private void drawHeader(Canvas c, Rect bounds) {
             Activity owner = activity.get();
@@ -506,7 +507,12 @@ public final class AvatarBackdrop {
             float progress = Surfaces.BARS_FADE.equals(Surfaces.barStyle()) && Landscape.motion(true)
                     ? Math.min(1f,(now-revealStart)/780f) : 1f;
             header.draw(c, bounds.width(), top, dp, SchemeColors.baseColor(), SchemeColors.primaryColor(),
-                    Surfaces.barStyle(), progress, InboxFlow.left, InboxFlow.right, light, reach, finish, detail);
+                    Surfaces.barStyle(), progress, InboxFlow.left, InboxFlow.right, light, reach);
+            look.base = SchemeColors.baseColor();
+            look.accent = SchemeColors.primaryColor();
+            look.split = top/dp + InboxFinish.TOOLBAR;
+            look.ground = bounds.height()/dp - InboxFinish.DOCK;
+            if (decor.drawKept(c, look, bounds.width(), bounds.height(), dp)) invalidateSelf();
             if (progress < 1f) invalidateSelf();
         }
 
@@ -516,10 +522,12 @@ public final class AvatarBackdrop {
             light = prefs.getFloat(PatchSettings.KEY_HEADER_LIGHT,PatchSettings.DEFAULT_LIGHT);
             reach = prefs.getFloat(PatchSettings.KEY_HEADER_REACH,PatchSettings.DEFAULT_REACH);
             boolean link = prefs.getBoolean(PatchSettings.KEY_LINK_FINISH,true);
-            finish = prefs.getString(link ? PatchSettings.KEY_INBOX_FINISH : PatchSettings.KEY_HEADER_FINISH,
-                    InboxFinish.NONE);
-            detail = prefs.getFloat(link ? PatchSettings.KEY_INBOX_DETAIL : PatchSettings.KEY_HEADER_DETAIL,
-                    PatchSettings.DEFAULT_DETAIL);
+            look.redraw = () -> MAIN.post(AvatarBackdrop::redrawBackground);
+            look.list = prefs.getString(PatchSettings.KEY_INBOX_FINISH, InboxFinish.NONE);
+            look.listDetail = prefs.getFloat(PatchSettings.KEY_INBOX_DETAIL, PatchSettings.DEFAULT_DETAIL);
+            look.header = link ? look.list : prefs.getString(PatchSettings.KEY_HEADER_FINISH, InboxFinish.NONE);
+            look.headerDetail = link ? look.listDetail
+                    : prefs.getFloat(PatchSettings.KEY_HEADER_DETAIL, PatchSettings.DEFAULT_DETAIL);
         }
 
         @Override

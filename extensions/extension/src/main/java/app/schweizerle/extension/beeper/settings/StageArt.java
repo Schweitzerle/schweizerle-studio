@@ -1,10 +1,13 @@
 package app.schweizerle.extension.beeper.settings;
 
+import android.graphics.BlendMode;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.Build;
 
@@ -29,10 +32,11 @@ final class StageArt {
     static final float HEADER = ParticleLayer.PREVIEW_HEADER, ROW = 72f;
     /** The list scrolls through this many rows. */
     static final int ROWS = 14;
-    private static final float TOP_INSET = 10f;
+    private static final float TOP_INSET = 10f, GROUND = 88f, MELT_FOOT = 34f;
     private static final int FALLBACK_ACCENT = 0xffa6d9fc;
 
     final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint melt = new Paint();
     final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
     final Path path = new Path();
     final RectF rect = new RectF();
@@ -41,19 +45,24 @@ final class StageArt {
     final ChatMotion.Motion motion = new ChatMotion.Motion();
     int primary, base, ink, surface, secondary;
     boolean dark;
+    /** Draws the current picture once more when a part of it had not been ready. May run on any thread. */
+    Runnable redraw = () -> { };
     /** Dp the inbox has been scrolled. */
     float scroll;
     /** Clock of the inbox scene. It rests like in Beeper while nobody touches the list. */
     long inboxClock;
 
     private final InboxHeader header = new InboxHeader();
+    private final InboxFinish.Look decor = new InboxFinish.Look();
     private final RowGlass.Sample[] samples = new RowGlass.Sample[ROWS];
     private final Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     final ChatArt chat = new ChatArt(this);
     final MenuArt menus = new MenuArt(this);
+    private final OverviewArt overview = new OverviewArt(this);
 
     StageArt(boolean night) {
         painter.portrait(Contacts.portrait());
+        melt.setBlendMode(BlendMode.DST_IN);
         for (int i = 0; i < ROWS; i++) samples[i] = new RowGlass.Sample();
         theme(night);
     }
@@ -96,13 +105,52 @@ final class StageArt {
 
     /** Draws a screen of w by h dp. Still pictures do not move with the clock. */
     void draw(Canvas c, Draft d, Tool.Screen screen, float w, float h, boolean live) {
+        if (screen == Tool.Screen.LOOKS) {
+            overview.draw(c, d, w, h, live);
+            return;
+        }
+        sampled(d, () -> {
+            backdrop(c, d, screen, w, h, live);
+            if (screen == Tool.Screen.INBOX) {
+                ground(c, d, w, h);
+                inbox(c, d, w, h);
+            } else if (screen == Tool.Screen.CHAT) {
+                chat.draw(c, d, w, h);
+            } else {
+                menus.draw(c, d, w);
+            }
+        });
+    }
+
+    /** The top of the inbox and the end of a chat on one card. Their grounds melt into each other. */
+    void pair(Canvas c, Draft d, float w, float h) {
+        float seam = chat.newest(h), chats = HEADER + ROW * Math.max(1, (int) ((seam - HEADER) / ROW));
+        melt.setShader(new LinearGradient(0, HEADER + ROW, 0, seam, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP));
+        sampled(d, () -> {
+            backdrop(c, d, Tool.Screen.CHAT, w, h, false);
+            c.save();
+            c.clipRect(0, seam, w, h);
+            chat.draw(c, d, w, h);
+            c.restore();
+            c.saveLayer(0, 0, w, seam, null);
+            backdrop(c, d, Tool.Screen.INBOX, w, h, false);
+            ground(c, d, w, seam + MELT_FOOT);
+            // Further than the layer, whose last row of pixels may only be covered in part.
+            c.drawRect(0, 0, w, h, melt);
+            c.restore();
+            c.save();
+            c.clipRect(0, 0, w, chats);
+            inbox(c, d, w, h);
+            c.restore();
+        });
+    }
+
+    /** Runs with the colours and the glass of a draft instead of the saved ones. */
+    private void sampled(Draft d, Runnable drawing) {
         SchemeColors.sample(base);
         Optics.sample(glass(d) ? FINISH.get(d) : Optics.CLEAR, DEPTH.get(d));
         try {
-            backdrop(c, d, screen, w, h, live);
-            if (screen == Tool.Screen.INBOX) inbox(c, d, w, h);
-            else if (screen == Tool.Screen.CHAT) chat.draw(c, d, w, h);
-            else menus.draw(c, d, w);
+            drawing.run();
         } finally {
             SchemeColors.sample(0);
             Optics.sample(null, 0);
@@ -141,8 +189,13 @@ final class StageArt {
         return Math.max(0, HEADER + ROWS * ROW - h);
     }
 
-    private void inbox(Canvas c, Draft d, float w, float h) {
+    /** What lies between the scene and the chats. */
+    private void ground(Canvas c, Draft d, float w, float h) {
         if (seeThrough(d)) drawHeader(c, d, w);
+        decor(c, d, w, h);
+    }
+
+    private void inbox(Canvas c, Draft d, float w, float h) {
         c.save();
         c.clipRect(0, HEADER, w, h);
         int first = (int) (scroll / ROW);
@@ -164,12 +217,26 @@ final class StageArt {
         float at = scroll / ROW;
         int first = (int) at;
         float part = at - first;
-        boolean link = LINK_FINISH.get(d);
         header.draw(c, w, TOP_INSET, 1, base, primary, BAR_STYLE.get(d), 1f,
                 RowGlass.blend(Contacts.tone(first), Contacts.tone(first + 1), part),
                 RowGlass.blend(Contacts.tone(first + 1), Contacts.tone(first + 2), part),
-                HEADER_LIGHT.get(d), HEADER_REACH.get(d), (link ? INBOX_FINISH : HEADER_FINISH).get(d),
-                (link ? INBOX_DETAIL : HEADER_DETAIL).get(d));
+                HEADER_LIGHT.get(d), HEADER_REACH.get(d));
+    }
+
+    /** The decor behind header and list. Its ground is the lower edge of the screen. */
+    void decor(Canvas c, Draft d, float w, float h) {
+        if (!seeThrough(d)) return;
+        boolean link = LINK_FINISH.get(d);
+        decor.list = INBOX_FINISH.get(d);
+        decor.listDetail = INBOX_DETAIL.get(d);
+        decor.header = link ? decor.list : HEADER_FINISH.get(d);
+        decor.headerDetail = link ? decor.listDetail : HEADER_DETAIL.get(d);
+        decor.base = base;
+        decor.accent = primary;
+        decor.split = HEADER;
+        decor.ground = h;
+        decor.redraw = redraw;
+        InboxFinish.draw(c, decor, w, h);
     }
 
     private void row(Canvas c, Draft d, int index, float top, float w) {
@@ -180,7 +247,7 @@ final class StageArt {
         int tone = RowGlass.onPaper(Contacts.tone(i), base);
         if (styled) {
             samples[index].draw(c, top, w, ROW, style, tone, RowGlass.onPaper(Contacts.echo(i), base),
-                    LIST_TINT.get(d), mix, unread, base, primary, INBOX_FINISH.get(d), INBOX_DETAIL.get(d));
+                    LIST_TINT.get(d), mix, unread, base, primary);
         }
         portrait(c, d, 46, y, 24, i);
         label(c, Contacts.NAMES[i], 84, y - 4, 16, ink, unread);
@@ -218,8 +285,13 @@ final class StageArt {
 
     /** What lies at a point of the screen, or null. */
     Tool at(Tool.Screen screen, Draft d, float x, float y, float w, float h) {
-        if (screen == Tool.Screen.INBOX) return y < HEADER ? Tool.HEADER : x < ROW ? Tool.DECOR : Tool.ROWS;
+        if (screen == Tool.Screen.INBOX) {
+            RectF ground = area(Tool.DECOR, d, w, h);
+            return y < HEADER ? Tool.HEADER : ground != null && ground.contains(x, y) ? Tool.DECOR : Tool.ROWS;
+        }
         if (screen == Tool.Screen.CHAT && chat.detailed && y > HEADER && y < h - 62) return Tool.DETAILS;
+        // An open dropdown lies on top of the tiles.
+        if (screen == Tool.Screen.MENUS && menus.open > .5f && MenuArt.popup(w).contains(x, y)) return Tool.POPUP;
         for (Tool tool : screen.tools()) {
             RectF area = area(tool, d, w, h);
             if (area != null && area.contains(x, y)) return tool;
@@ -235,8 +307,7 @@ final class StageArt {
             case ROWS:
                 return new RectF(0, HEADER, w, h);
             case DECOR:
-                boolean animated = InboxFinish.animated(INBOX_FINISH.get(d));
-                return new RectF(0, HEADER, animated ? w : ROW + 12, h);
+                return InboxFinish.isGround(INBOX_FINISH.get(d)) ? new RectF(0, h - GROUND, w, h) : null;
             case BUBBLES:
                 return chat.bubbles(w, h);
             case MOMENTS:

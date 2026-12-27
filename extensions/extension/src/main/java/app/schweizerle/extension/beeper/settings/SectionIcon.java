@@ -10,8 +10,8 @@ import android.view.View;
 /** Hand-drawn line icons on a shared 24-unit grid. */
 final class SectionIcon extends View {
     enum Glyph {
-        LOOKS, PICTURE, HEADER, LIST, DECOR, BUBBLES, MOMENTS, DETAILS, TILES, POPUP, CORNERS,
-        UNDO, REDO, PLUS, COMPARE, THEME
+        LOOKS, INBOX, CHAT, MENU, PICTURE, HEADER, LIST, DECOR, BUBBLES, MOMENTS, DETAILS, TILES, POPUP,
+        UNDO, REDO, NEXT, THEME
     }
 
     private final Glyph glyph;
@@ -95,19 +95,34 @@ final class SectionIcon extends View {
                 canvas.drawLine(11.5f, 13.5f, 17.5f, 13.5f, line);
                 canvas.drawLine(3, 6, 3, 21, line);
                 break;
-            case CORNERS:
-                path.moveTo(3, 21);
-                path.lineTo(3, 13);
-                path.cubicTo(3, 7, 7, 3, 13, 3);
-                path.lineTo(21, 3);
-                path.moveTo(9, 21);
-                path.lineTo(9, 15);
-                path.cubicTo(9, 11, 11, 9, 15, 9);
-                path.lineTo(21, 9);
+            case INBOX:
+                // A tray with a dip in the middle.
+                rect.set(3, 4, 21, 20);
+                canvas.drawRoundRect(rect, 4, 4, line);
+                path.moveTo(3, 13.5f);
+                path.lineTo(8, 13.5f);
+                path.cubicTo(8.8f, 17, 15.2f, 17, 16, 13.5f);
+                path.lineTo(21, 13.5f);
                 break;
-            case PLUS:
-                canvas.drawLine(12, 5, 12, 19, line);
-                canvas.drawLine(5, 12, 19, 12, line);
+            case CHAT:
+                // A speech bubble with its tail at the lower left.
+                path.moveTo(7, 20.5f);
+                path.lineTo(7, 17);
+                path.cubicTo(1.5f, 16, 1.5f, 4, 9, 4);
+                path.lineTo(15, 4);
+                path.cubicTo(23, 4, 23, 17, 15, 17);
+                path.lineTo(11, 17);
+                path.close();
+                break;
+            case MENU:
+                canvas.drawLine(4, 6, 20, 6, line);
+                canvas.drawLine(4, 12, 20, 12, line);
+                canvas.drawLine(4, 18, 14, 18, line);
+                break;
+            case NEXT:
+                path.moveTo(9.5f, 6.5f);
+                path.lineTo(15, 12);
+                path.lineTo(9.5f, 17.5f);
                 break;
             case BUBBLES:
                 rect.set(2, 4, 16, 11);
@@ -149,13 +164,6 @@ final class SectionIcon extends View {
                         canvas.rotate(45, 12, 12);
                     }
                 }
-                break;
-            case COMPARE:
-                canvas.drawCircle(12, 12, 9, line);
-                canvas.drawLine(12, 3, 12, 21, line);
-                line.setStyle(Paint.Style.FILL);
-                canvas.drawArc(3, 3, 21, 21, -90, 180, true, line);
-                line.setStyle(Paint.Style.STROKE);
                 break;
         }
         canvas.drawPath(path, line);

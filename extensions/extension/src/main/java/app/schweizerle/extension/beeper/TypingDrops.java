@@ -12,7 +12,6 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.RuntimeShader;
 import android.graphics.Shader;
-import android.os.SystemClock;
 
 /**
  * Somebody is typing. Three drops of liquid light jump one after the other and flow into each other

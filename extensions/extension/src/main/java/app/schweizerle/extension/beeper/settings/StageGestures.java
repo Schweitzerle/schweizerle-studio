@@ -26,7 +26,7 @@ final class StageGestures {
     private enum Drag { NONE, WAITING, SCROLL, DAY, PULL, IDLE, HOLD }
 
     private static final long HOLD_MS = 380L;
-    private static final float MINUTES_PER_DP = 5.2f, PULL_DP = 62f;
+    private static final float MINUTES_PER_DP = 5.2f;
 
     private final Owner owner;
     private final StageArt art;
@@ -97,9 +97,7 @@ final class StageGestures {
             start = art.scroll;
         } else if (screen != Tool.Screen.CHAT || !sideways) {
             drag = Drag.IDLE;
-        } else if (art.chat.detailed) {
-            drag = Drag.IDLE;
-        } else if (downY / dp < StageArt.HEADER + 44 && !DayPill.ORIGINAL.equals(DAY_STYLE.get(draft))) {
+        } else if (!art.chat.detailed && downY / dp < StageArt.HEADER + 44 && !DayPill.ORIGINAL.equals(DAY_STYLE.get(draft))) {
             drag = Drag.DAY;
             start = art.chat.clock;
         } else {
@@ -112,7 +110,7 @@ final class StageGestures {
         float dx = (event.getX() - downX) / dp, dy = (event.getY() - downY) / dp;
         if (drag == Drag.SCROLL) art.scroll = Math.max(0, Math.min(limit(), start - dy));
         else if (drag == Drag.DAY) scrub(start + dx * MINUTES_PER_DP, draft);
-        else if (drag == Drag.PULL) pull(Math.max(0, dx / PULL_DP));
+        else if (drag == Drag.PULL) pull(Math.max(0, dx / ChatArt.PULL_DP));
     }
 
     private float limit() {

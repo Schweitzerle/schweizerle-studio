@@ -49,8 +49,6 @@ public final class RowGlass {
     private static final List<Style> STYLES = new ArrayList<>();
     private static final LruCache<Long, Row> ROWS = new LruCache<>(96);
     private static String listStyle;
-    private static String finish = InboxFinish.NONE;
-    private static float detail;
     private static int rowBase, rowAccent;
 
     static void resetSettings() {
@@ -227,12 +225,12 @@ public final class RowGlass {
         private int state;
 
         public void draw(Canvas c, float top, float width, float height, String style, int tone, int second,
-                         float strength, float mix, boolean unread, int base, int accent, String finish, float detail) {
-            int next = java.util.Objects.hash(width, height, style, tone, second, strength, mix, unread, base, accent, finish, detail);
+                         float strength, float mix, boolean unread, int base, int accent) {
+            int next = java.util.Objects.hash(width, height, style, tone, second, strength, mix, unread, base, accent);
             if (surface == null || next != state) {
                 state = next;
                 surface = new InboxSurface(style, tone, second, strength, mix, unread,
-                        width, height, 1f, base, accent, finish, detail);
+                        width, height, 1f, base, accent);
             }
             surface.draw(c, 0, top);
         }
@@ -244,8 +242,6 @@ public final class RowGlass {
             if (preferences == null) {
                 return LIST_PLAIN;
             }
-            finish = preferences.getString(PatchSettings.KEY_INBOX_FINISH,InboxFinish.NONE);
-            detail = preferences.getFloat(PatchSettings.KEY_INBOX_DETAIL,PatchSettings.DEFAULT_DETAIL);
             listStyle = preferences.getString(PatchSettings.KEY_LIST_STYLE, PatchSettings.DEFAULT_LIST_STYLE);
         }
         return listStyle;
@@ -272,7 +268,7 @@ public final class RowGlass {
             renderedTone = style.palette.primary;
             return new InboxSurface(name, onPaper(renderedTone, rowBase), onPaper(style.palette.secondary, rowBase),
                     style.strength, style.mix, style.unread, width, height,
-                    Resources.getSystem().getDisplayMetrics().density, rowBase, rowAccent, finish, detail);
+                    Resources.getSystem().getDisplayMetrics().density, rowBase, rowAccent);
         }
 
         private void record() {

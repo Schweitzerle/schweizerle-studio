@@ -15,14 +15,11 @@ import static app.schweizerle.extension.beeper.RowGlass.*;
 /** Gradients in local row coordinates. All paints and matrices are built off the draw path. */
 final class InboxSurface {
     private static final Shader.TileMode CLAMP = Shader.TileMode.CLAMP;
-    /** Radius of a profile picture in the list, in dp. */
-    private static final float PICTURE = 24f;
     /** Centre of the picture, and of the icon in the settings, from the start of the row in dp. */
     private static final float EYE = 46f, ICON = 28f;
 
-    private final float width, height, dp, eye, x, y, ring, level, a;
+    private final float width, height, dp, x, y, ring, level, a;
     private final int base, ink, hue, local, echo, soft, pearl;
-    private final InboxFinish decoration;
     private final RectF rect;
     private RectF circle;
     private float radius;
@@ -51,13 +48,12 @@ final class InboxSurface {
     }
 
     InboxSurface(String style, int tone, int second, float strength, float mix, boolean unread,
-                 float width, float height, float dp, int base, int accent, String finish, float detail) {
-        this(style,tone,second,strength,mix,unread,width,height,dp,base,accent,finish,detail,false);
+                 float width, float height, float dp, int base, int accent) {
+        this(style,tone,second,strength,mix,unread,width,height,dp,base,accent,false);
     }
 
     InboxSurface(String style, int tone, int second, float strength, float mix, boolean unread,
-                 float width, float height, float dp, int base, int accent, String finish, float detail,
-                 boolean preference) {
+                 float width, float height, float dp, int base, int accent, boolean preference) {
         this.width = width;
         this.height = height;
         this.dp = dp;
@@ -73,9 +69,6 @@ final class InboxSurface {
         x = Math.min((preference ? ICON : EYE) * dp, width * .25f);
         y = height * .5f;
         ring = Math.min((preference ? 17 : 28) * dp, y - 2 * dp);
-        eye = Math.min(EYE * dp, width * .25f);
-        decoration = preference || InboxFinish.NONE.equals(finish) || detail <= 0 ? null
-                : new InboxFinish(finish, detail, width, height, dp, base, local, echo, unread);
         rect = new RectF(0, 0, width, height);
         switch (style) {
             case LIST_WAVE:
@@ -232,11 +225,6 @@ final class InboxSurface {
     void draw(Canvas c, float left, float top) {
         c.save();
         c.translate(left, top);
-        if (decoration != null && decoration.isSheet()) {
-            decoration.draw(c, eye, PICTURE * dp);
-            c.restore();
-            return;
-        }
         if (fold != null) c.drawPath(fold, face);
         else if (face != null) c.drawRoundRect(rect, radius, radius, face);
         if (pool != null) c.drawRoundRect(rect, radius, radius, pool);
@@ -252,8 +240,7 @@ final class InboxSurface {
         if (medallion != null) c.drawOval(circle, medallion);
         if (aura != null) c.drawOval(circle, aura);
         if (glint != null) c.drawOval(circle, glint);
-        if (decoration != null) decoration.draw(c, eye, PICTURE * dp);
-        if (rule != null && (decoration == null || !decoration.isGround())) {
+        if (rule != null) {
             c.drawRect(67 * dp, height - Math.max(1f, .65f * dp), width - 9 * dp, height, rule);
         }
         c.restore();

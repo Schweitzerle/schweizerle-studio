@@ -2,7 +2,9 @@ package app.schweizerle.extension.beeper;
 
 import android.graphics.Bitmap;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -15,19 +17,45 @@ final class Sprites {
     /** Pictures out of focus are smaller in their cell, because they need room for the blur. */
     static final float ROOM = 1.45f;
     private static final Map<String, Bitmap> READY = new HashMap<>();
+    private static final Map<String, List<Runnable>> WAITING = new HashMap<>();
 
     private Sprites() {
     }
 
-    /** The sheet of a decor. The first call for each takes some milliseconds, see {@link #prepare}. */
-    static synchronized Bitmap sheet(String kind, boolean day) {
-        return READY.computeIfAbsent(kind + day, key -> Bitmap.createBitmap(
-                pixels(kind, day), CELL * VARIANTS, CELL * 2, Bitmap.Config.ARGB_8888));
+    /** The sheet of a decor, or null as long as {@link #isReady} says no. */
+    static Bitmap sheet(String kind, boolean day) {
+        synchronized (WAITING) {
+            return READY.get(kind + day);
+        }
     }
 
-    /** Computes a sheet away from the main thread, so that it is there when the list appears. */
-    static void prepare(String kind, boolean day) {
-        if (InboxFinish.animated(kind)) new Thread(() -> sheet(kind, day), "Studio sprites").start();
+    /**
+     * Whether a sheet can be drawn. If not, it is computed away from the main thread, which can take
+     * a second right after an installation. Then the given action runs on that other thread.
+     */
+    static boolean isReady(String kind, boolean day, Runnable then) {
+        String key = kind + day;
+        synchronized (WAITING) {
+            if (READY.containsKey(key)) return true;
+            List<Runnable> queue = WAITING.get(key);
+            if (queue == null) {
+                queue = new ArrayList<>();
+                WAITING.put(key, queue);
+                new Thread(() -> compute(kind, day, key), "Studio sprites").start();
+            }
+            queue.add(then);
+        }
+        return false;
+    }
+
+    private static void compute(String kind, boolean day, String key) {
+        Bitmap sheet = Bitmap.createBitmap(pixels(kind, day), CELL * VARIANTS, CELL * 2, Bitmap.Config.ARGB_8888);
+        List<Runnable> queue;
+        synchronized (WAITING) {
+            READY.put(key, sheet);
+            queue = WAITING.remove(key);
+        }
+        for (Runnable then : queue) then.run();
     }
 
     static int[] pixels(String kind, boolean day) {

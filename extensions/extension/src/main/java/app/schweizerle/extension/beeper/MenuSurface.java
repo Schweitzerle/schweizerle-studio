@@ -18,8 +18,8 @@ public final class MenuSurface {
     private static final Paint BRUSH = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
     private static final RectF BOX = new RectF();
     private static String tileStyle, popupStyle;
-    private static float tint, detail;
-    private static String list, finish;
+    private static float tint;
+    private static String list;
 
     private MenuSurface() {}
 
@@ -30,8 +30,6 @@ public final class MenuSurface {
         SharedPreferences p = PatchSettings.preferences();
         if (p == null) return;
         list = p.getString(PatchSettings.KEY_LIST_STYLE,PatchSettings.DEFAULT_LIST_STYLE);
-        finish = p.getString(PatchSettings.KEY_INBOX_FINISH,InboxFinish.NONE);
-        detail = p.getFloat(PatchSettings.KEY_INBOX_DETAIL,PatchSettings.DEFAULT_DETAIL);
         tileStyle = p.getString(PatchSettings.KEY_TILES,LIST);
         popupStyle = p.getString(PatchSettings.KEY_POPUP,OPAL);
         tint = p.getFloat(PatchSettings.KEY_MENU_TINT,PatchSettings.DEFAULT_MENU_TINT);
@@ -63,7 +61,7 @@ public final class MenuSurface {
         if (shape != null) c.clipPath(shape);
         float dp = Resources.getSystem().getDisplayMetrics().density;
         if (tag==TILE && LIST.equals(tileStyle)) {
-            listTile(c,BOX,dp,radius,list,finish,detail,tint,SchemeColors.baseColor(),SchemeColors.primaryColor());
+            listTile(c,BOX,dp,radius,list,tint,SchemeColors.baseColor(),SchemeColors.primaryColor());
             c.restore();
             return true;
         }
@@ -75,8 +73,8 @@ public final class MenuSurface {
     }
 
     /** Mirror the selected row treatment at the native icon position. No contact data in Settings. */
-    public static void listTile(Canvas c, RectF box, float dp, float radius, String style, String material,
-                                float strength, float amount, int base, int accent) {
+    public static void listTile(Canvas c, RectF box, float dp, float radius, String style,
+                                float amount, int base, int accent) {
         if (RowGlass.LIST_OFF.equals(style) || box.width()<180*dp || box.height()<44*dp) {
             render(c,box,dp,radius,false,ORIGINAL,amount,base,accent);
             return;
@@ -101,7 +99,7 @@ public final class MenuSurface {
         BRUSH.setColor(ground);
         c.drawRect(0,0,w,h,BRUSH);
         int echo=blend(accent,dark ? 0xffa0caff : 0xff405697,.46f);
-        new InboxSurface(style,accent,echo,amount*.69f,1,true,w,h,dp,ground,accent,material,strength,true)
+        new InboxSurface(style,accent,echo,amount*.69f,1,true,w,h,dp,ground,accent,true)
                 .draw(c,0,0);
         c.restore();
     }

@@ -14,21 +14,23 @@ import android.view.ViewConfiguration;
 import android.widget.FrameLayout;
 
 import app.schweizerle.extension.beeper.ChatMotion;
-import app.schweizerle.extension.beeper.InboxFinish;
 import app.schweizerle.extension.beeper.Landscape;
 import app.schweizerle.extension.beeper.ParticleLayer;
 import app.schweizerle.extension.beeper.RowGlass;
-import app.schweizerle.extension.beeper.Surfaces;
 
 import static app.schweizerle.extension.beeper.settings.Options.*;
 
 /**
- * The live picture of Beeper. A tap on an element picks its tool, a drag plays with it and holding
- * it shows the look before the changes. A new look spreads as a circle from where it was chosen.
+ * The live picture of Beeper: one screen, or all of them next to each other. A tap opens what was
+ * tapped, a drag plays with it and holding it shows the look before the changes. A new look spreads as a circle from where it was chosen.
  */
 final class StageView extends FrameLayout implements StageGestures.Owner {
     interface Listener {
+        /** A part of the shown screen was tapped. */
         void onPick(Tool tool);
+
+        /** One of the screens in the overview was tapped. */
+        void onPick(Tool.Screen screen);
     }
 
     private static final float UNFOLD_MS = 190f, REVEAL_MS = 620f, FOCUS_IN_MS = 150f, FOCUS_HOLD_MS = 420f, FOCUS_OUT_MS = 380f;
@@ -114,7 +116,7 @@ final class StageView extends FrameLayout implements StageGestures.Owner {
         return comparing;
     }
 
-    /** An open dropdown would cover the very tiles that are being styled. */
+    /** Sets the scene for a part, or for the whole screen with null. An open dropdown would cover the tiles. */
     void prepare(Tool tool) {
         dropdown = tool != Tool.TILES;
         // Android 12L has no shader for the drops. Beeper's own elements stay there.
@@ -126,9 +128,16 @@ final class StageView extends FrameLayout implements StageGestures.Owner {
 
     /** Dims everything except the part a tool changes, for a moment. */
     void focus(Tool tool) {
-        focus = art.area(tool, draft, getWidth() / dp, getHeight() / dp) == null ? null : tool;
+        focus = tool == null || art.area(tool, draft, getWidth() / dp, getHeight() / dp) == null ? null : tool;
         focusedAt = SystemClock.uptimeMillis();
         if (tool == Tool.MOMENTS) art.chat.dawnAt = focusedAt;
+        invalidate();
+    }
+
+    /** A wave through the chat, to show how lively the effects are. */
+    void ripple() {
+        if (ChatMotion.WAVES_OFF.equals(WAVES.get(draft))) return;
+        art.motion.drop(OverviewArt.WIDTH / 2, OverviewArt.HEIGHT * .4f, 1f);
         invalidate();
     }
 
@@ -148,12 +157,10 @@ final class StageView extends FrameLayout implements StageGestures.Owner {
     private void configureParticles() {
         Draft d = shown();
         boolean link = LINK_FINISH.get(d);
-        String rows = RowGlass.LIST_OFF.equals(LIST_STYLE.get(d)) ? InboxFinish.NONE : INBOX_FINISH.get(d);
-        String top = !StageArt.seeThrough(d) || Surfaces.BARS_CLEAR.equals(BAR_STYLE.get(d)) ? InboxFinish.NONE
-                : (link ? INBOX_FINISH : HEADER_FINISH).get(d);
-        particles.configure(rows, top, INBOX_DETAIL.get(d), (link ? INBOX_DETAIL : HEADER_DETAIL).get(d),
+        particles.configure(INBOX_FINISH.get(d), (link ? INBOX_FINISH : HEADER_FINISH).get(d),
+                INBOX_DETAIL.get(d), (link ? INBOX_DETAIL : HEADER_DETAIL).get(d),
                 DENSITY.get(d), FORCE.get(d), art.base);
-        particles.show(screen == Tool.Screen.INBOX && PARTICLES.get(d));
+        particles.show(screen == Tool.Screen.INBOX && StageArt.seeThrough(d) && PARTICLES.get(d));
     }
 
     private void wake() {
@@ -180,6 +187,7 @@ final class StageView extends FrameLayout implements StageGestures.Owner {
     @Override
     protected void onDraw(Canvas canvas) {
         if (getWidth() == 0 || getHeight() == 0) return;
+        art.redraw = this::postInvalidate;
         long now = SystemClock.uptimeMillis();
         boolean unfolding = unfold(now), drifts = advance(now);
         if (canvas.isHardwareAccelerated()) drawNodes(canvas, now);
@@ -190,7 +198,7 @@ final class StageView extends FrameLayout implements StageGestures.Owner {
             canvas.restore();
         }
         boolean focusing = drawFocus(canvas, now);
-        boolean chat = screen == Tool.Screen.CHAT;
+        boolean chat = screen == Tool.Screen.CHAT || screen == Tool.Screen.LOOKS;
         if (now - revealedAt < REVEAL_MS || focusing || unfolding || gestures.isMoving()
                 || chat && (art.motion.lively() || art.chat.isBusy())) {
             postInvalidateOnAnimation();
@@ -211,8 +219,10 @@ final class StageView extends FrameLayout implements StageGestures.Owner {
     private boolean advance(long now) {
         long passed = Math.min(64, now - lastFrame);
         lastFrame = now;
-        if (!Landscape.motion(true) || StageArt.scene(shown(), screen) == null) return false;
-        if (screen == Tool.Screen.CHAT) return DRIFT.get(shown());
+        // Of the three screens in the overview only the chat moves.
+        Tool.Screen moving = screen == Tool.Screen.LOOKS ? Tool.Screen.CHAT : screen;
+        if (!Landscape.motion(true) || StageArt.scene(shown(), moving) == null) return false;
+        if (moving == Tool.Screen.CHAT) return DRIFT.get(shown());
         float speed = Math.max(0, Math.min(1, (awakeUntil - now) / (float) REST_MS));
         art.inboxClock += Math.round(passed * speed);
         return speed > 0;
@@ -300,6 +310,11 @@ final class StageView extends FrameLayout implements StageGestures.Owner {
     @Override
     public void tapped(float x, float y) {
         performClick();
+        if (screen == Tool.Screen.LOOKS) {
+            Tool.Screen tapped = OverviewArt.at(x / dp, y / dp, getWidth() / dp, getHeight() / dp);
+            if (tapped != null) listener.onPick(tapped);
+            return;
+        }
         if (screen == Tool.Screen.CHAT && art.chat.detailed && art.chat.details.tap(x / dp, y / dp)) {
             performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
             return;

@@ -1,5 +1,14 @@
 # Änderungen
 
+## 1.4.0 (2026-12-27)
+
+- **Beeper - Dekor:** Alle neun neu gezeichnet: ein Bild läuft hinter Kopfzeile und Chats durch, statt sich unter jeder Zeile zu wiederholen. Verschneite Hügel, ein blühender Ast, eine Wiese, glühende Kohle, Licht im Wasser, die Milchstraße, eine einzige Leuchtröhre, ein Bogen Papier, ein Stück Filz
+- **Beeper - Dekor:** Haben Kopfzeile und Liste verschiedene Dekore, gehen sie weich ineinander über. Beides passt jetzt zu jedem Zeilenstil, auch zu Beepers eigenem
+- **Beeper - Studio:** Einfacher: vier Reiter für Looks, Postfach, Chat und Menüs, darin kurze Listen, Stärken unter „Feinheiten“. Ein Look gilt immer für alles, das steht jetzt auch da
+- **Beeper - Studio:** „Effekte“ mit Ruhig, Normal und Lebendig. Neu ist auch der Look „Stille“, und die Startwerte sind ruhiger
+- **Beeper - Studio:** Behoben: Zweimal „Rückgängig“ an derselben Stelle traf beim zweiten Mal „Wiederholen“
+- **Beeper - Darstellung:** Behoben: Beim ersten Öffnen konnte das Postfach mit Dekor kurz hängen, die Bilder dafür entstehen jetzt nebenbei
+
 ## 1.3.0 (2026-12-27)
 
 - **Beeper - Chat:** Neuer Patch „Chat details“: Reaktionen als Glasperlen, die beim Eintreffen Funken schlagen, deine eigene leuchtet in der Akzentfarbe

@@ -31,6 +31,9 @@ if [[ ${1:-} == --test-host ]]; then
 fi
 "$bt/aapt2" link -I "$platform" --manifest "$work/AndroidManifest.xml" -o "$work/base.apk"
 javac --release 17 -classpath "$platform" -d "$work/classes" $(find extensions/extension/src/main/java -name '*.java') "${extra[@]}"
+# Packing and checking do not depend on each other.
+(cd "$work" && "$bt/d8" --min-api 33 --lib "$platform" $(find classes -name '*.class')) &
+pack=$!
 javac --release 17 -classpath "$platform:$work/classes" -d "$work/checks" tools/StudioTest.java tools/ChatMotionTest.java tools/PortraitPaletteTest.java tools/ParticleFieldTest.java tools/SkyTest.java
 pids=()
 for check in settings.StudioTest ChatMotionTest PortraitPaletteTest ParticleFieldTest SkyTest; do
@@ -38,8 +41,8 @@ for check in settings.StudioTest ChatMotionTest PortraitPaletteTest ParticleFiel
     pids+=($!)
 done
 for pid in "${pids[@]}"; do wait "$pid"; done
+wait "$pack"
 cd "$work"
-"$bt/d8" --min-api 33 --lib "$platform" $(find classes -name '*.class')
 zip -q base.apk classes.dex
 "$bt/zipalign" -f 4 base.apk aligned.apk
 "$bt/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --out "$out/$name.apk" aligned.apk

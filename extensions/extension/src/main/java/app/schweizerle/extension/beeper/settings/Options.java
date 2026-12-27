@@ -179,9 +179,37 @@ final class Options {
         }
     }
 
-    /** Lumen keeps the original defaults for existing installs. */
+    /**
+     * Lumen is made of the defaults. The quiet looks come first, Beeper's original last. None of them
+     * sets a value of {@link Variants#EFFECTS}: how much is going on is a choice of its own.
+     */
     static final List<Preset> PRESETS = Arrays.asList(
             new Preset("Lumen", Collections.emptyMap()),
+            new Preset("Stille", values(
+                    PatchSettings.KEY_LIST_STYLE, RowGlass.LIST_FOCUS,
+                    PatchSettings.KEY_LIST_BACKGROUND, ScenePainter.NONE,
+                    PatchSettings.KEY_BAR_STYLE, Surfaces.BARS_MIST,
+                    PatchSettings.KEY_FINISH, Optics.SATIN,
+                    PatchSettings.KEY_DAY_STYLE, DayPill.GLASS,
+                    PatchSettings.KEY_TYPING, TypingDrops.WAVE,
+                    PatchSettings.KEY_REPLY_LINE, ReplyLine.FINE,
+                    PatchSettings.KEY_VOICE, VoiceWave.DUO,
+                    PatchSettings.KEY_BACKDROP_STRENGTH, 0.55f,
+                    PatchSettings.KEY_BACKDROP_BRIGHTNESS, 0.4f)),
+            new Preset("Ambient", values(
+                    PatchSettings.KEY_LIST_STYLE, RowGlass.LIST_AMBIENT,
+                    PatchSettings.KEY_LIST_BACKGROUND, ScenePainter.NONE)),
+            new Preset("Graphit", values(
+                    PatchSettings.KEY_LIST_STYLE, RowGlass.LIST_PLAIN,
+                    PatchSettings.KEY_LIST_BACKGROUND, ScenePainter.NONE,
+                    PatchSettings.KEY_BAR_STYLE, Surfaces.BARS_SOLID,
+                    PatchSettings.KEY_MATERIAL, Surfaces.MATERIAL_SOLID,
+                    PatchSettings.KEY_DAY_STYLE, DayPill.GLASS,
+                    PatchSettings.KEY_TYPING, TypingDrops.WAVE,
+                    PatchSettings.KEY_REPLY_LINE, ReplyLine.FINE,
+                    PatchSettings.KEY_VOICE, VoiceWave.DUO,
+                    PatchSettings.KEY_BACKDROP_STRENGTH, 0.6f,
+                    PatchSettings.KEY_BACKDROP_BRIGHTNESS, 0.35f)),
             new Preset("Nordlicht", values(
                     PatchSettings.KEY_CHAT_SCENE, ScenePainter.NORD,
                     PatchSettings.KEY_PRINT_OPACITY, 0.85f,
@@ -245,23 +273,6 @@ final class Options {
                     PatchSettings.KEY_BUBBLE_TINT, Bubbles.CLAY,
                     PatchSettings.KEY_OWN_BUBBLE_OPACITY, 0.62f,
                     PatchSettings.KEY_SURFACE_OPACITY, 0.6f)),
-            new Preset("Ambient", values(
-                    PatchSettings.KEY_LIST_STYLE, RowGlass.LIST_AMBIENT,
-                    PatchSettings.KEY_LIST_BACKGROUND, ScenePainter.NONE)),
-            new Preset("Graphit", values(
-                    PatchSettings.KEY_LIST_STYLE, RowGlass.LIST_PLAIN,
-                    PatchSettings.KEY_LIST_BACKGROUND, ScenePainter.NONE,
-                    PatchSettings.KEY_BAR_STYLE, Surfaces.BARS_SOLID,
-                    PatchSettings.KEY_MATERIAL, Surfaces.MATERIAL_SOLID,
-                    PatchSettings.KEY_DAY_STYLE, DayPill.GLASS,
-                    PatchSettings.KEY_TYPING, TypingDrops.WAVE,
-                    PatchSettings.KEY_REPLY_LINE, ReplyLine.FINE,
-                    PatchSettings.KEY_VOICE, VoiceWave.DUO,
-                    PatchSettings.KEY_BACKDROP_STRENGTH, 0.6f,
-                    PatchSettings.KEY_BACKDROP_BRIGHTNESS, 0.35f,
-                    PatchSettings.KEY_BACKDROP_SATURATION, 1.0f,
-                    PatchSettings.KEY_WAVES, ChatMotion.WAVES_OFF,
-                    PatchSettings.KEY_BACKDROP_DRIFT, false)),
             new Preset("Classic", values(
                     PatchSettings.KEY_BACKDROP, false,
                     PatchSettings.KEY_DAY_STYLE, DayPill.ORIGINAL,
@@ -278,7 +289,6 @@ final class Options {
                     PatchSettings.KEY_MATERIAL, Surfaces.MATERIAL_SOLID,
                     PatchSettings.KEY_TILES, MenuSurface.ORIGINAL,
                     PatchSettings.KEY_POPUP, MenuSurface.ORIGINAL,
-                    PatchSettings.KEY_WAVES, ChatMotion.WAVES_OFF,
                     PatchSettings.KEY_BADGE_STYLE, Badges.STYLE_ORIGINAL)));
 
     static Map<String, Object> values(Object... pairs) {

@@ -48,6 +48,8 @@ public final class StudioTest {
         assert FINISH.get(surfaceSteps.move(-1)).equals(Optics.PRISM);
         assert new Draft(surfaceSteps.move(1).data).data.equals(upgraded.data);
         variants(defaults);
+        effects(defaults);
+        savedBefore(defaults);
         listOpacity();
         assert BAR_STYLE.values.length == 6;
         assert INBOX_FINISH.values.length == 10;
@@ -135,7 +137,8 @@ public final class StudioTest {
                 {Variants.HEADER_DECORS, HEADER_FINISH}, {Variants.GLASS, FINISH}, {Variants.DATES, DAY_STYLE},
                 {Variants.TILES, Options.TILES}, {Variants.POPUPS, POPUP}, {Variants.TINTS, BUBBLE_TINT},
                 {Variants.LOGOS, BADGE_STYLE}, {Variants.RIPPLES, WAVES}, {Variants.REACTION_CHIPS, REACTIONS},
-                {Variants.TYPING_SIGNS, TYPING}, {Variants.REPLY_LINES, REPLY_LINE}, {Variants.VOICE_BARS, VOICE}};
+                {Variants.TYPING_SIGNS, TYPING}, {Variants.REPLY_LINES, REPLY_LINE}, {Variants.VOICE_BARS, VOICE},
+                {Variants.EFFECTS, WAVES}};
         for (Object[] rail : rails) {
             @SuppressWarnings("unchecked") java.util.List<Variants.Variant> cards = (java.util.List<Variants.Variant>) rail[0];
             Choice choice = (Choice) rail[1];
@@ -155,8 +158,46 @@ public final class StudioTest {
         Draft off = fjord.with(Variants.CHAT_SCENES.get(7).values);
         assert !BACKDROP.get(off) && CHAT_SCENE.get(off).equals(ScenePainter.FJORD);
         // An activity saved by an older version may name a page that is gone.
-        assert Tool.named("MOTION") == Tool.INBOX_LOOKS && Tool.named("DETAILS") == Tool.DETAILS;
-        for (Tool.Screen screen : Tool.Screen.values()) assert screen.tools().get(0).isLooks() && screen.tools().size() <= 5;
+        assert Tool.named("INBOX_LOOKS") == null && Tool.named(null) == null && Tool.named("DETAILS") == Tool.DETAILS;
+        assert Tool.Screen.named(null) == Tool.Screen.LOOKS && Tool.Screen.named("CHAT") == Tool.Screen.CHAT;
+        // Whole looks have one place only, and no screen lists more parts than fit without scrolling.
+        assert Tool.Screen.LOOKS.tools().isEmpty();
+        for (Tool.Screen screen : Tool.Screen.values()) assert screen.tools().size() <= 4;
+    }
+
+    /** Looks and effects are independent: choosing one never changes the other. */
+    private static void effects(Draft defaults) {
+        Set<String> keys = Variants.EFFECTS.get(0).values.keySet();
+        for (Variants.Variant level : Variants.EFFECTS) assert level.values.keySet().equals(keys) : level.label;
+        assert Variants.EFFECTS.get(Variants.indexOf(Variants.EFFECTS, defaults)).label.equals("Normal");
+        java.util.List<LookStore.Look> looks = new java.util.ArrayList<>();
+        for (Preset preset : PRESETS) {
+            assert Collections.disjoint(preset.values.keySet(), keys) : preset.name;
+            looks.add(new LookStore.Look(preset));
+        }
+        for (LookStore.Look look : looks) for (Variants.Variant level : Variants.EFFECTS) {
+            Draft worn = look.on(defaults.with(level.values));
+            assert level.isIn(worn) && look.isShownBy(worn) : look.name;
+            assert LookStore.nameOf(worn, looks).equals(look.name);
+            assert looks.stream().filter(other -> other.isShownBy(worn)).count() == 1 : look.name;
+        }
+        // A single value of its own: no level is chosen, the look keeps its name.
+        Draft tuned = defaults.with(values(DENSITY.key, .9f));
+        assert Variants.indexOf(Variants.EFFECTS, tuned) == -1 && LookStore.nameOf(tuned, looks).equals("Lumen");
+        // An own look holds everything, so it brings its effects along.
+        LookStore.Look own = new LookStore.Look("Meins 1", tuned, 0);
+        assert own.on(defaults).data.equals(tuned.data) && !own.isShownBy(defaults) && own.isShownBy(tuned);
+        assert LookStore.nameOf(defaults.with(values(CORNER_SCALE.key, 2f)), looks).equals("Eigener Look");
+    }
+
+    /** What 1.3 had saved stays as it is, and is recognised as the lively level. */
+    private static void savedBefore(Draft defaults) {
+        Draft old = defaults.with(values(WAVES.key, "touch", DENSITY.key, .6f, FORCE.key, .75f, LIST_TINT.key, .6f,
+                HEADER_LIGHT.key, .75f, INBOX_DETAIL.key, .78f, HEADER_DETAIL.key, .78f, DEPTH.key, .68f,
+                MENU_TINT.key, .72f, SATURATION.key, 1.4f));
+        assert new Draft(old.data).data.equals(old.data);
+        assert Variants.EFFECTS.get(Variants.indexOf(Variants.EFFECTS, old)).label.equals("Lebendig");
+        assert new LookStore.Look(PRESETS.get(0)).isShownBy(old);
     }
 
     /** The inbox had the chat's opacity before it got its own. */
