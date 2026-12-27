@@ -7,14 +7,19 @@ import java.util.Map;
 
 import app.schweizerle.extension.beeper.Badges;
 import app.schweizerle.extension.beeper.Bubbles;
+import app.schweizerle.extension.beeper.ChatDetails;
 import app.schweizerle.extension.beeper.ChatMotion;
 import app.schweizerle.extension.beeper.DayPill;
 import app.schweizerle.extension.beeper.InboxFinish;
 import app.schweizerle.extension.beeper.MenuSurface;
 import app.schweizerle.extension.beeper.Optics;
+import app.schweizerle.extension.beeper.Reactions;
+import app.schweizerle.extension.beeper.ReplyLine;
 import app.schweizerle.extension.beeper.RowGlass;
 import app.schweizerle.extension.beeper.ScenePainter;
 import app.schweizerle.extension.beeper.Surfaces;
+import app.schweizerle.extension.beeper.TypingDrops;
+import app.schweizerle.extension.beeper.VoiceWave;
 
 import static app.schweizerle.extension.beeper.settings.Options.*;
 
@@ -121,6 +126,18 @@ final class Variants {
     static final List<Variant> LOGOS = list(
             choice(BADGE_STYLE, "Glas", "", Badges.STYLE_GLASS), choice(BADGE_STYLE, "Original", "", Badges.STYLE_ORIGINAL),
             choice(BADGE_STYLE, "Aus", "", Badges.STYLE_HIDDEN));
+    static final List<Variant> REACTION_CHIPS = list(
+            choice(REACTIONS, "Glas", "", Reactions.GLASS), choice(REACTIONS, "Farbe", "", Reactions.COLOR),
+            choice(REACTIONS, "Beeper", "", ChatDetails.ORIGINAL));
+    static final List<Variant> TYPING_SIGNS = list(
+            choice(TYPING, "Tropfen", "", TypingDrops.DROPS), choice(TYPING, "Welle", "", TypingDrops.WAVE),
+            choice(TYPING, "Beeper", "", ChatDetails.ORIGINAL));
+    static final List<Variant> REPLY_LINES = list(
+            choice(REPLY_LINE, "Licht", "", ReplyLine.LIGHT), choice(REPLY_LINE, "Fein", "", ReplyLine.FINE),
+            choice(REPLY_LINE, "Beeper", "", ChatDetails.ORIGINAL));
+    static final List<Variant> VOICE_BARS = list(
+            choice(VOICE, "Woge", "", VoiceWave.TIDE), choice(VOICE, "Zweifarbig", "", VoiceWave.DUO),
+            choice(VOICE, "Beeper", "", ChatDetails.ORIGINAL));
     static final List<Variant> RIPPLES = list(
             choice(WAVES, "Aus", "Der Hintergrund bleibt ruhig.", ChatMotion.WAVES_OFF),
             choice(WAVES, "Nachrichten", "Jede neue Nachricht schlägt eine Welle in den Hintergrund.", ChatMotion.WAVES_MESSAGES),

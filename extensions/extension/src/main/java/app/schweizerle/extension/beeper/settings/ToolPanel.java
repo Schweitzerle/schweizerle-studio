@@ -57,7 +57,7 @@ final class ToolPanel extends LinearLayout {
         }
     }
 
-    private static final int SIDE = 16, COLUMNS_MAX_FONT_SCALE = 130;
+    private static final int SIDE = 16, TITLE = 86, COLUMNS_MAX_FONT_SCALE = 130;
 
     private final Host host;
     private final List<Rail> rails = new ArrayList<>();
@@ -119,7 +119,7 @@ final class ToolPanel extends LinearLayout {
 
     private static boolean needsShaders(Tool tool) {
         return tool == Tool.INBOX_SCENE || tool == Tool.HEADER || tool == Tool.CHAT_SCENE
-                || tool == Tool.MOTION || tool == Tool.MOMENTS;
+                || tool == Tool.DETAILS || tool == Tool.MOMENTS;
     }
 
     private static List<Variant> variants(Tool tool) {
@@ -168,15 +168,6 @@ final class ToolPanel extends LinearLayout {
             case CHAT_SCENE:
                 chatScene(StageArt.scene(d, Tool.Screen.CHAT));
                 break;
-            case MOTION:
-                if (StageArt.scene(d, Tool.Screen.CHAT) == null) {
-                    note(details, "Bewegung gehört zum Hintergrund. Wähle dort zuerst ein Motiv.");
-                    break;
-                }
-                compact("Wellen", Variants.RIPPLES);
-                note(details, Variants.selected(Variants.RIPPLES, d).hint);
-                controls(DRIFT);
-                break;
             case BUBBLES:
                 bubbles(d);
                 break;
@@ -184,6 +175,15 @@ final class ToolPanel extends LinearLayout {
                 if (DayPill.ORIGINAL.equals(DAY_STYLE.get(d))) controls(REPLY);
                 else controls(DAY_TICK, REPLY);
                 if (REPLY.get(d)) note(details, "Zieh in der Vorschau die unterste Nachricht nach rechts.");
+                break;
+            case DETAILS:
+                aligned("Reaktionen", Variants.REACTION_CHIPS);
+                aligned("Tippen", Variants.TYPING_SIGNS);
+                aligned("Antworten", Variants.REPLY_LINES);
+                aligned("Sprache", Variants.VOICE_BARS);
+                controls(LINKS, VEIL);
+                note(details, "Tippe in der Vorschau auf eine Reaktion oder die Sprachnachricht. "
+                        + "Licht beim Halten: So sieht es hinter einer Nachricht aus, die du gedrückt hältst.");
                 break;
             case TILES:
                 if (!MenuSurface.ORIGINAL.equals(Options.TILES.get(d))) controls(MENU_TINT);
@@ -228,6 +228,10 @@ final class ToolPanel extends LinearLayout {
         else if (ScenePainter.RAIN.equals(scene)) controls(STRENGTH, BRIGHTNESS, SATURATION);
         else if (Landscape.isPrint(scene)) controls(PRINT_OPACITY, GRAIN);
         else if (scene != null) controls(PRINT_OPACITY);
+        if (scene == null) return;
+        compact("Wellen", Variants.RIPPLES);
+        note(details, Variants.selected(Variants.RIPPLES, host.draft()).hint);
+        controls(DRIFT);
     }
 
     private void bubbles(Draft d) {
@@ -368,11 +372,30 @@ final class ToolPanel extends LinearLayout {
     /** A few words next to each other, for choices the stage shows better than a card could. */
     private void compact(String title, List<Variant> choices) {
         heading(title);
+        details.addView(segments(choices), Ui.margins(getContext(), SIDE, 6, 0));
+    }
+
+    /** The same with the title in front, so several choices line up below each other. */
+    private void aligned(String title, List<Variant> choices) {
+        if (getResources().getConfiguration().fontScale * 100 > COLUMNS_MAX_FONT_SCALE) {
+            compact(title, choices);
+            return;
+        }
+        LinearLayout row = Ui.row(getContext());
+        TextView view = Ui.label(getContext(), title, 13, Palette.INK);
+        view.setTypeface(Ui.MEDIUM);
+        view.setAccessibilityHeading(true);
+        row.addView(view, Ui.dp(getContext(), TITLE), Ui.WRAP);
+        row.addView(segments(choices), Ui.weight());
+        details.addView(row, Ui.margins(getContext(), SIDE, 8, 0));
+    }
+
+    private SegmentedControl segments(List<Variant> choices) {
         SegmentedControl control = new SegmentedControl(getContext(),
                 choices.stream().map(choice -> choice.label).toArray(String[]::new));
         control.setSelected(choices.indexOf(Variants.selected(choices, host.draft())), false);
         control.setListener(index -> host.onPick(host.draft().with(choices.get(index).values)));
-        details.addView(control, Ui.margins(getContext(), SIDE, 6, 0));
+        return control;
     }
 
     private void heading(String title) {

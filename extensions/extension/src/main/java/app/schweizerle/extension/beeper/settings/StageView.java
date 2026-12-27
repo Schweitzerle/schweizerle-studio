@@ -6,6 +6,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.RenderNode;
+import android.os.Build;
 import android.os.SystemClock;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -32,7 +33,7 @@ final class StageView extends FrameLayout implements StageGestures.Owner {
 
     private static final float UNFOLD_MS = 190f, REVEAL_MS = 620f, FOCUS_IN_MS = 150f, FOCUS_HOLD_MS = 420f, FOCUS_OUT_MS = 380f;
     private static final float FOCUS_DIM = .42f;
-    private static final long FRAME_MS = 33L, AWAKE_MS = 4200L, REST_MS = 1600L;
+    private static final long FRAME_MS = 33L, DETAIL_FRAME_MS = 16L, AWAKE_MS = 4200L, REST_MS = 1600L;
 
     private final StageArt art;
     private final StageGestures gestures;
@@ -74,6 +75,7 @@ final class StageView extends FrameLayout implements StageGestures.Owner {
 
     /** A value changed under the finger. The picture follows at once. */
     void update(Draft next) {
+        if (VEIL.get(next) != VEIL.get(draft)) art.chat.details.hold();
         draft = next;
         configureParticles();
         wake();
@@ -115,6 +117,10 @@ final class StageView extends FrameLayout implements StageGestures.Owner {
     /** An open dropdown would cover the very tiles that are being styled. */
     void prepare(Tool tool) {
         dropdown = tool != Tool.TILES;
+        // Android 12L has no shader for the drops. Beeper's own elements stay there.
+        boolean detailed = tool == Tool.DETAILS && Build.VERSION.SDK_INT >= 33;
+        if (detailed && !art.chat.detailed) art.chat.details.open();
+        art.chat.detailed = detailed;
         invalidate();
     }
 
@@ -188,8 +194,8 @@ final class StageView extends FrameLayout implements StageGestures.Owner {
         if (now - revealedAt < REVEAL_MS || focusing || unfolding || gestures.isMoving()
                 || chat && (art.motion.lively() || art.chat.isBusy())) {
             postInvalidateOnAnimation();
-        } else if (drifts && isShown() && hasWindowFocus()) {
-            postInvalidateDelayed(FRAME_MS);
+        } else if (isShown() && hasWindowFocus() && (drifts || chat && art.chat.detailed && Landscape.motion(true))) {
+            postInvalidateDelayed(chat && art.chat.detailed ? DETAIL_FRAME_MS : FRAME_MS);
         }
     }
 
@@ -294,6 +300,10 @@ final class StageView extends FrameLayout implements StageGestures.Owner {
     @Override
     public void tapped(float x, float y) {
         performClick();
+        if (screen == Tool.Screen.CHAT && art.chat.detailed && art.chat.details.tap(x / dp, y / dp)) {
+            performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            return;
+        }
         Tool tool = art.at(screen, draft, x / dp, y / dp, getWidth() / dp, getHeight() / dp);
         if (tool == Tool.CHAT_SCENE && ChatMotion.WAVES_TOUCH.equals(WAVES.get(draft))) {
             art.motion.drop(x / dp, y / dp, 1f);

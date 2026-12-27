@@ -59,10 +59,13 @@ final class ChatArt {
     float pull;
     boolean armed;
     long armedAt, sweptAt, dawnAt;
-
+    /** Shows the small elements instead of the messages. */
+    boolean detailed;
+    final DetailArt details;
 
     ChatArt(StageArt art) {
         a = art;
+        details = new DetailArt(art, this);
         icon.setStyle(Paint.Style.STROKE);
         icon.setStrokeWidth(1.9f);
         icon.setStrokeCap(Paint.Cap.ROUND);
@@ -94,7 +97,8 @@ final class ChatArt {
         pane.depth = DEPTH.get(d);
         pane.prism = Optics.PRISM.equals(FINISH.get(d));
         float bottom = h - COMPOSER - GAP;
-        for (int i = 0; i < MESSAGES.length; i++) {
+        if (detailed) details.draw(c, d, w, h, bottom, StageArt.HEADER, bends);
+        for (int i = 0; !detailed && i < MESSAGES.length; i++) {
             Message message = MESSAGES[i];
             float height = message == null ? DIVIDER : message.height();
             if (bottom - height < DATE_TOP + DATE_HEIGHT + 4) break;
@@ -102,8 +106,10 @@ final class ChatArt {
             else bubble(c, d, message, bottom - height, w, h, bends, i == 0 ? pull * PULL_DP : 0);
             bottom -= height + GAP;
         }
-        capsule(c, d, w);
+        // The date only floats while the chat scrolls.
+        if (!detailed) capsule(c, d, w);
         composer(c, d, w, h);
+        if (detailed) details.held(c, d, w, h);
     }
 
     private void header(Canvas c, Draft d, float w) {
@@ -128,16 +134,25 @@ final class ChatArt {
         width += 2 * PAD;
         float left = message.own ? w - MARGIN - width : MARGIN + shift, height = message.height();
         if (shift > 0) puck(c, d, MARGIN + 18, top + height / 2);
+        int letters = body(c, d, message.own, new RectF(left, top, left + width, top + height), w, h, bends);
+        for (int i = 0; i < message.lines.length; i++) {
+            a.label(c, message.lines[i], left + PAD, top + 25 + LINE * i, 15, letters, false);
+        }
+    }
+
+    /** An empty bubble. Returns the colour for what is written on it. */
+    int body(Canvas c, Draft d, boolean own, RectF place, float w, float h, boolean bends) {
+        float left = place.left, top = place.top, width = place.width(), height = place.height();
         boolean glass = StageArt.glass(d);
         String tint = BUBBLE_TINT.get(d);
         boolean theme = Bubbles.THEME.equals(tint);
         float opacity = OWN_BUBBLE_OPACITY.get(d);
-        int color = !message.own ? glass ? alpha(a.surface, SURFACE_OPACITY.get(d)) : a.surface
+        int color = !own ? glass ? alpha(a.surface, SURFACE_OPACITY.get(d)) : a.surface
                 : !theme ? Bubbles.tinted(tint, a.dark, glass ? opacity : 1f)
                 : glass ? Bubbles.own(a.primary, a.base, opacity)
                 : RowGlass.blend(a.primary, a.base, Bubbles.SOLID_OWN_DEPTH);
         // The same decision as in the chat: Beeper's own ink on strong colour, else what reads best.
-        boolean light = !message.own ? a.dark : theme && (!glass || opacity >= .75f) ? !a.dark
+        boolean light = !own ? a.dark : theme && (!glass || opacity >= .75f) ? !a.dark
                 : theme ? Bubbles.takesLightText(color, a.base) : a.dark;
         float radius = Math.min(height / 2, CORNER * CORNER_SCALE.get(d));
         box.set(0, 0, width, height);
@@ -153,12 +168,11 @@ final class ChatArt {
         a.fill.setColor(color);
         c.drawPath(shape, a.fill);
         if (glass) {
-            Optics.illuminate(c, shape, box, radius, 1f, message.own ? color : a.primary, light, FINISH.get(d),
+            Optics.illuminate(c, shape, box, radius, 1f, own ? color : a.primary, light, FINISH.get(d),
                     DEPTH.get(d), 1 - (top + height / 2) / h);
         }
-        int letters = message.own ? light ? 0xfff5f8ff : 0xff14212d : a.ink;
-        for (int i = 0; i < message.lines.length; i++) a.label(c, message.lines[i], PAD, 25 + LINE * i, 15, letters, false);
         c.restore();
+        return own ? light ? 0xfff5f8ff : 0xff14212d : a.ink;
     }
 
     private void divider(Canvas c, Draft d, float top, float w) {

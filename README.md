@@ -65,10 +65,10 @@ Szenen, Glas und Dekor brauchen Android 13 oder höher. Sind Animationen in Andr
 ## Enthaltene Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **Schweizerle Patches v1.2.0** · 10 Patches
+> **Schweizerle Patches v1.3.0** · 11 Patches
 
 <details open>
-<summary>📦 Beeper&nbsp;&nbsp;•&nbsp;&nbsp;10 Patches</summary>
+<summary>📦 Beeper&nbsp;&nbsp;•&nbsp;&nbsp;11 Patches</summary>
 <br>
 
 **Paket** `com.beeper.android`
@@ -82,6 +82,7 @@ Szenen, Glas und Dekor brauchen Android 13 oder höher. Sind Animationen in Andr
 |----------|----------------|-----------|
 | Avatar backdrop | Choose a local illustrated landscape or the blurred chat picture. Adjust grain, light and motion in settings. |  |
 | Change app name | Changes the name shown in the launcher, so a patched clone can be told apart from the original. | • App name |
+| Chat details | Reactions as beads of glass that spark when they arrive, liquid drops while somebody types, a thread of light from a reply to its message, voice messages with a swell, links on glass and soft light behind a message you hold. |  |
 | Chat list glass | Inbox materials, interactive particles, preference tiles and dropdown menus. |  |
 | Chat moments | A date capsule that carries the light of the hour while you scroll, a horizon above new messages, and a glass sign that grows while you pull a message to reply. |  |
 | Glass bubbles | Bubbles of glass that bend the chat background at their rim, with a choice of tint and opacity. Explicit bubble colors in Beeper take precedence. |  |

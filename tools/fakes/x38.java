@@ -1,8 +1,10 @@
+import androidx.compose.ui.Modifier;
+
 /** Stand-in for Modifier.background. */
 public final class x38 {
     public static long color;
-    public static Object c(long argb, Object shape, Object modifier) {
+    public static Modifier c(long argb, Object shape, Modifier modifier) {
         color = argb;
-        return modifier + " background " + shape;
+        return Modifier.of(modifier + " background " + shape);
     }
 }

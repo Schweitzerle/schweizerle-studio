@@ -14,7 +14,7 @@ import java.lang.reflect.Proxy;
 final class ComposeBridge {
     private static Method background, padding, corner;
     private static boolean unavailable;
-    private static Method positioned, drawBehind, then;
+    private static Method positioned, drawBehind, then, localToWindow;
     private static Class<?> function;
     private static Object empty;
     private static boolean followFailed;
@@ -29,6 +29,34 @@ final class ComposeBridge {
             return background.invoke(null, SchemeColors.fromArgb(argb), corner.invoke(null, radiusDp), modifier);
         } catch (ReflectiveOperationException | RuntimeException e) {
             return unavailable(modifier, e);
+        }
+    }
+
+    /** Modifier.background(color, shape) with a shape of Beeper's own. */
+    static Object background(Object modifier, int argb, Object shape) {
+        if (!ready(modifier)) return modifier;
+        try {
+            return background.invoke(null, SchemeColors.fromArgb(argb), shape, modifier);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return unavailable(modifier, e);
+        }
+    }
+
+    /** Where an element's corner lies in the window, as two packed floats. Fails once the element is gone. */
+    static long inWindow(Object coordinates) throws ReflectiveOperationException {
+        if (localToWindow == null) {
+            localToWindow = Class.forName("androidx.compose.ui.layout.LayoutCoordinates", false,
+                    coordinates.getClass().getClassLoader()).getMethod("f", long.class);
+        }
+        return (Long) localToWindow.invoke(coordinates, 0L);
+    }
+
+    static boolean isAttached(Object coordinates) {
+        try {
+            inWindow(coordinates);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return false;
         }
     }
 

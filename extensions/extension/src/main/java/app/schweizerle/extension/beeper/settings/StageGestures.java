@@ -97,6 +97,8 @@ final class StageGestures {
             start = art.scroll;
         } else if (screen != Tool.Screen.CHAT || !sideways) {
             drag = Drag.IDLE;
+        } else if (art.chat.detailed) {
+            drag = Drag.IDLE;
         } else if (downY / dp < StageArt.HEADER + 44 && !DayPill.ORIGINAL.equals(DAY_STYLE.get(draft))) {
             drag = Drag.DAY;
             start = art.chat.clock;

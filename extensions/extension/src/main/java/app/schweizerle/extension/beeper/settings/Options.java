@@ -4,15 +4,20 @@ import android.content.SharedPreferences;
 
 import app.schweizerle.extension.beeper.Badges;
 import app.schweizerle.extension.beeper.Bubbles;
+import app.schweizerle.extension.beeper.ChatDetails;
 import app.schweizerle.extension.beeper.ChatMotion;
 import app.schweizerle.extension.beeper.DayPill;
 import app.schweizerle.extension.beeper.InboxFinish;
 import app.schweizerle.extension.beeper.MenuSurface;
 import app.schweizerle.extension.beeper.Optics;
 import app.schweizerle.extension.beeper.PatchSettings;
+import app.schweizerle.extension.beeper.Reactions;
+import app.schweizerle.extension.beeper.ReplyLine;
 import app.schweizerle.extension.beeper.RowGlass;
 import app.schweizerle.extension.beeper.ScenePainter;
 import app.schweizerle.extension.beeper.Surfaces;
+import app.schweizerle.extension.beeper.TypingDrops;
+import app.schweizerle.extension.beeper.VoiceWave;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -80,6 +85,14 @@ final class Options {
             ChatMotion.WAVES_OFF, ChatMotion.WAVES_MESSAGES, ChatMotion.WAVES_TOUCH);
     static final Choice DAY_STYLE = new Choice(PatchSettings.KEY_DAY_STYLE, DayPill.SKY,
             DayPill.SKY, DayPill.GLASS, DayPill.ORIGINAL);
+    static final Choice REACTIONS = new Choice(PatchSettings.KEY_REACTIONS, Reactions.GLASS,
+            Reactions.GLASS, Reactions.COLOR, ChatDetails.ORIGINAL);
+    static final Choice TYPING = new Choice(PatchSettings.KEY_TYPING, TypingDrops.DROPS,
+            TypingDrops.DROPS, TypingDrops.WAVE, ChatDetails.ORIGINAL);
+    static final Choice REPLY_LINE = new Choice(PatchSettings.KEY_REPLY_LINE, ReplyLine.LIGHT,
+            ReplyLine.LIGHT, ReplyLine.FINE, ChatDetails.ORIGINAL);
+    static final Choice VOICE = new Choice(PatchSettings.KEY_VOICE, VoiceWave.TIDE,
+            VoiceWave.TIDE, VoiceWave.DUO, ChatDetails.ORIGINAL);
     static final Choice BADGE_STYLE = new Choice(PatchSettings.KEY_BADGE_STYLE, PatchSettings.DEFAULT_BADGE_STYLE,
             Badges.STYLE_GLASS, Badges.STYLE_ORIGINAL, Badges.STYLE_HIDDEN);
     static final Choice LIST_STYLE = new Choice(PatchSettings.KEY_LIST_STYLE, PatchSettings.DEFAULT_LIST_STYLE,
@@ -108,6 +121,9 @@ final class Options {
     static final Toggle PARTICLES = new Toggle(PatchSettings.KEY_PARTICLES, "Partikel");
     static final Toggle DAY_TICK = new Toggle(PatchSettings.KEY_DAY_TICK, "Tageswechsel spüren");
     static final Toggle REPLY = new Toggle(PatchSettings.KEY_REPLY, "Antwort-Tropfen");
+
+    static final Toggle LINKS = new Toggle(PatchSettings.KEY_LINKS, "Links auf Glas");
+    static final Toggle VEIL = new Toggle(PatchSettings.KEY_VEIL, "Licht beim Halten");
 
     static final Range DEPTH = new Range(PatchSettings.KEY_DEPTH, "Licht & Tiefe",
             0f, 1f, PatchSettings.DEFAULT_DEPTH);
@@ -143,8 +159,10 @@ final class Options {
     static final Range CORNER_SCALE = new Range(PatchSettings.KEY_CORNER_SCALE, "Ecken",
             0.0f, 2.5f, PatchSettings.DEFAULT_CORNER_SCALE);
 
-    static final List<Toggle> TOGGLES = Arrays.asList(BACKDROP, GLASS_BARS, DRIFT, LINK_FINISH, PARTICLES, DAY_TICK, REPLY);
-    static final List<Choice> CHOICES = Arrays.asList(FINISH, BUBBLE_TINT, CHAT_SCENE, WAVES, DAY_STYLE, LIST_STYLE,
+    static final List<Toggle> TOGGLES = Arrays.asList(BACKDROP, GLASS_BARS, DRIFT, LINK_FINISH, PARTICLES, DAY_TICK, REPLY,
+            LINKS, VEIL);
+    static final List<Choice> CHOICES = Arrays.asList(FINISH, BUBBLE_TINT, CHAT_SCENE, WAVES, DAY_STYLE,
+            REACTIONS, TYPING, REPLY_LINE, VOICE, LIST_STYLE,
             LIST_BACKGROUND, BAR_STYLE, INBOX_FINISH, HEADER_FINISH, MATERIAL, BADGE_STYLE, TILES, POPUP);
     static final List<Range> RANGES = Arrays.asList(DEPTH, GRAIN, PRINT_OPACITY, LIST_OPACITY, LIST_TINT, PROFILE_MIX,
             INBOX_DETAIL, HEADER_DETAIL, HEADER_LIGHT, HEADER_REACH, BLUR, STRENGTH, BRIGHTNESS, SATURATION,
@@ -236,6 +254,9 @@ final class Options {
                     PatchSettings.KEY_BAR_STYLE, Surfaces.BARS_SOLID,
                     PatchSettings.KEY_MATERIAL, Surfaces.MATERIAL_SOLID,
                     PatchSettings.KEY_DAY_STYLE, DayPill.GLASS,
+                    PatchSettings.KEY_TYPING, TypingDrops.WAVE,
+                    PatchSettings.KEY_REPLY_LINE, ReplyLine.FINE,
+                    PatchSettings.KEY_VOICE, VoiceWave.DUO,
                     PatchSettings.KEY_BACKDROP_STRENGTH, 0.6f,
                     PatchSettings.KEY_BACKDROP_BRIGHTNESS, 0.35f,
                     PatchSettings.KEY_BACKDROP_SATURATION, 1.0f,
@@ -244,6 +265,12 @@ final class Options {
             new Preset("Classic", values(
                     PatchSettings.KEY_BACKDROP, false,
                     PatchSettings.KEY_DAY_STYLE, DayPill.ORIGINAL,
+                    PatchSettings.KEY_REACTIONS, ChatDetails.ORIGINAL,
+                    PatchSettings.KEY_TYPING, ChatDetails.ORIGINAL,
+                    PatchSettings.KEY_REPLY_LINE, ChatDetails.ORIGINAL,
+                    PatchSettings.KEY_VOICE, ChatDetails.ORIGINAL,
+                    PatchSettings.KEY_LINKS, false,
+                    PatchSettings.KEY_VEIL, false,
                     PatchSettings.KEY_REPLY, false,
                     PatchSettings.KEY_GLASS_BARS, false,
                     PatchSettings.KEY_LIST_STYLE, RowGlass.LIST_OFF,

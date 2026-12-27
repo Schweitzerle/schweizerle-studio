@@ -116,6 +116,8 @@ final class StageArt {
         fill.setColor(base);
         c.drawRect(0, 0, w, h, fill);
         String scene = scene(d, screen);
+        // The small elements of a chat shine in these colours without a scene, too.
+        if (scene == null && screen == Tool.Screen.CHAT) look.lightFrom(Contacts.portrait(), primary);
         if (scene == null || !c.isHardwareAccelerated()) return;
         describe(d, screen, scene, live);
         painter.draw(c, scene, look, w, h, 1f, motion, ChatArt.AVATAR_X, ChatArt.AVATAR_Y, 1f);
@@ -217,6 +219,7 @@ final class StageArt {
     /** What lies at a point of the screen, or null. */
     Tool at(Tool.Screen screen, Draft d, float x, float y, float w, float h) {
         if (screen == Tool.Screen.INBOX) return y < HEADER ? Tool.HEADER : x < ROW ? Tool.DECOR : Tool.ROWS;
+        if (screen == Tool.Screen.CHAT && chat.detailed && y > HEADER && y < h - 62) return Tool.DETAILS;
         for (Tool tool : screen.tools()) {
             RectF area = area(tool, d, w, h);
             if (area != null && area.contains(x, y)) return tool;

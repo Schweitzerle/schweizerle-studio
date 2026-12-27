@@ -14,7 +14,7 @@ catalog = root / "patches-list.json"
 version = json.loads(catalog.read_text())["version"]
 if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[\w.-]+)?", version):
     raise ValueError("Invalid version")
-# Morphe Manager only reads dated headings, and before 2.11 it offers an update only for a change that names the app.
+# Morphe Manager only reads dated headings, and for a source with several apps it offers an update only for a change that names the app.
 notes = re.search(rf"^## {re.escape(version)} \(\d{{4}}-\d{{2}}-\d{{2}}\)\n(.*?)(?=^## |\Z)",
                   (root / "CHANGELOG.md").read_text(), re.MULTILINE | re.DOTALL)
 if not notes or not re.search(r"^- \*\*Beeper(?: - [^*:]+)?:\*\* ", notes[1], re.MULTILINE):

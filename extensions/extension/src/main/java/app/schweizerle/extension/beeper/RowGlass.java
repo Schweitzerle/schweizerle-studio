@@ -95,17 +95,21 @@ public final class RowGlass {
         return (MARKER_ALPHA << 24) | (family << 20) | (SchemeColors.generation() << 16);
     }
 
+    static boolean isTagged(int color, int family) {
+        return (color >>> 20) == ((MARKER_ALPHA << 4) | family);
+    }
+
     /** The tag's own number if the paint carries one of the given family, otherwise -1. */
     static int tagged(Paint paint, int family) {
         int color = paint.getColor();
-        return (color >>> 20) == ((MARKER_ALPHA << 4) | family) && paint.getShader() == null
+        return isTagged(color, family) && paint.getShader() == null
                 && paint.getStyle() == Paint.Style.FILL ? color & 0xFFFF : -1;
     }
 
     /** Replaces Canvas.drawRect for every rectangle Compose draws. */
     public static void drawRect(Canvas canvas, float left, float top, float right, float bottom, Paint paint) {
         // With square corners set in the studio, Compose draws a rounded shape as a rectangle.
-        if (ChatMoments.draw(canvas, left, top, right, bottom, paint)) return;
+        if (ChatMoments.draw(canvas, left, top, right, bottom, 0, paint)) return;
         if (MenuSurface.draw(canvas,null,left,top,right,bottom,0,paint)) return;
         if (Optics.draw(canvas, null, left, top, right, bottom, 0, paint)) return;
         if (Surfaces.transparentSurface(paint)) {
@@ -135,11 +139,16 @@ public final class RowGlass {
         if (startY == stopY && canvas == lastRowCanvas.get()) {
             return;
         }
+        if (ReplyLine.isLine(paint)) {
+            ReplyLine.drawLine(canvas, startX, startY, stopX, stopY);
+            return;
+        }
         canvas.drawLine(startX, startY, stopX, stopY, paint);
     }
 
     /** Replaces Canvas.drawPath for every path Compose draws. */
     public static void drawPath(Canvas canvas, android.graphics.Path path, Paint paint) {
+        if (ChatMoments.drawPath(canvas, path, paint)) return;
         if (MenuSurface.draw(canvas,path,0,0,0,0,0,paint)) return;
         if (Optics.draw(canvas, path, 0, 0, 0, 0, 0, paint)) return;
         if (Surfaces.transparentSurface(paint)) {
@@ -159,7 +168,7 @@ public final class RowGlass {
                     SchemeColors.primaryColor(), SchemeColors.baseColor());
             return;
         }
-        if (ChatMoments.draw(canvas, left, top, right, bottom, paint)) return;
+        if (ChatMoments.draw(canvas, left, top, right, bottom, radiusX, paint)) return;
         if (MenuSurface.draw(canvas,null,left,top,right,bottom,radiusX,paint)) return;
         if (Surfaces.transparentSurface(paint)) {
             Surfaces.drawSheet(canvas, left, top, right, bottom, Math.min(radiusX, radiusY));
@@ -179,7 +188,7 @@ public final class RowGlass {
                     lastRowTone, SchemeColors.primaryColor(), SchemeColors.baseColor());
             return;
         }
-        if (ChatMoments.draw(canvas, centerX - radius, centerY - radius, centerX + radius, centerY + radius, paint)) return;
+        if (ChatMoments.draw(canvas, centerX - radius, centerY - radius, centerX + radius, centerY + radius, radius, paint)) return;
         Surfaces.underlay(canvas, centerX - radius, centerY - radius, centerX + radius, centerY + radius, radius, paint);
         canvas.drawCircle(centerX, centerY, radius, paint);
         Surfaces.shine(canvas, centerX - radius, centerY - radius, centerX + radius, centerY + radius, radius, paint);
@@ -334,7 +343,7 @@ public final class RowGlass {
                 Math.round(Color.blue(from) + (Color.blue(to) - Color.blue(from)) * amount));
     }
 
-    static int alpha(int color, float alpha) {
+    public static int alpha(int color, float alpha) {
         return (Math.round(255 * Math.max(0f, Math.min(1f, alpha))) << 24) | (color & 0x00FFFFFF);
     }
 }

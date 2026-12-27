@@ -10,7 +10,7 @@ import android.view.View;
 /** Hand-drawn line icons on a shared 24-unit grid. */
 final class SectionIcon extends View {
     enum Glyph {
-        LOOKS, PICTURE, HEADER, LIST, DECOR, MOTION, BUBBLES, MOMENTS, TILES, POPUP, CORNERS,
+        LOOKS, PICTURE, HEADER, LIST, DECOR, BUBBLES, MOMENTS, DETAILS, TILES, POPUP, CORNERS,
         UNDO, REDO, PLUS, COMPARE, THEME
     }
 
@@ -69,13 +69,12 @@ final class SectionIcon extends View {
                     canvas.rotate(72, 12, 12);
                 }
                 break;
-            case MOTION:
-                for (int i = 0; i < 3; i++) {
-                    float y = 6 + 6 * i;
-                    path.moveTo(3, y);
-                    path.cubicTo(7, y - 4.5f, 9, y + 4.5f, 12, y);
-                    path.cubicTo(15, y - 4.5f, 17, y + 4.5f, 21, y);
-                }
+            case DETAILS:
+                // A message with a reaction at its corner, and somebody typing in it.
+                rect.set(2.5f, 3.5f, 21.5f, 16);
+                canvas.drawRoundRect(rect, 4, 4, line);
+                for (int i = 0; i < 3; i++) canvas.drawCircle(8 + 4 * i, 9.6f, .5f, line);
+                canvas.drawCircle(8, 19.2f, 2.8f, line);
                 break;
             case MOMENTS:
                 // The sun over the horizon of a new day.

@@ -9,7 +9,6 @@ import android.os.SystemClock;
 import android.util.Log;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -56,7 +55,6 @@ public final class BubbleGlass implements LiveNode.Art {
     private static final float ROOM = 1.5f;
     private static final List<WeakReference<BubbleGlass>> ALIVE = new ArrayList<>();
     private static final Paint FILL = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static Method localToWindow;
     private static WeakReference<BubbleGlass> next = new WeakReference<>(null);
     private static long driftedAt;
     private static boolean broken;
@@ -100,11 +98,7 @@ public final class BubbleGlass implements LiveNode.Art {
 
     private void moved(Object coordinates) {
         try {
-            if (localToWindow == null) {
-                localToWindow = Class.forName("androidx.compose.ui.layout.LayoutCoordinates", false,
-                        coordinates.getClass().getClassLoader()).getMethod("f", long.class);
-            }
-            long place = (Long) localToWindow.invoke(coordinates, 0L);
+            long place = ComposeBridge.inWindow(coordinates);
             float x = Float.intBitsToFloat((int) (place >> 32)), y = Float.intBitsToFloat((int) place);
             if (placed && x == atX && y == atY) return;
             atX = x;

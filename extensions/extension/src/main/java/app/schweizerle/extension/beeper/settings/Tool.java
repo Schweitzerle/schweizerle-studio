@@ -12,9 +12,9 @@ enum Tool {
     DECOR(Screen.INBOX, "Dekor", SectionIcon.Glyph.DECOR),
     CHAT_LOOKS(Screen.CHAT, "Looks", SectionIcon.Glyph.LOOKS),
     CHAT_SCENE(Screen.CHAT, "Hintergrund", SectionIcon.Glyph.PICTURE),
-    MOTION(Screen.CHAT, "Bewegung", SectionIcon.Glyph.MOTION),
     BUBBLES(Screen.CHAT, "Blasen", SectionIcon.Glyph.BUBBLES),
     MOMENTS(Screen.CHAT, "Momente", SectionIcon.Glyph.MOMENTS),
+    DETAILS(Screen.CHAT, "Details", SectionIcon.Glyph.DETAILS),
     MENU_LOOKS(Screen.MENUS, "Looks", SectionIcon.Glyph.LOOKS),
     TILES(Screen.MENUS, "Kacheln", SectionIcon.Glyph.TILES),
     POPUP(Screen.MENUS, "Dropdowns", SectionIcon.Glyph.POPUP),
@@ -44,6 +44,12 @@ enum Tool {
         this.screen = screen;
         this.title = title;
         this.glyph = glyph;
+    }
+
+    /** Pages come and go with new versions. A name that is not known any more opens the first one. */
+    static Tool named(String name) {
+        for (Tool tool : values()) if (tool.name().equals(name)) return tool;
+        return INBOX_LOOKS;
     }
 
     boolean isLooks() {

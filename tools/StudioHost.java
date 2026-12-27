@@ -174,6 +174,10 @@ public final class StudioHost extends Activity {
             setContentView(new MomentsStage(this, "dark".equals(getIntent().getStringExtra("moments"))));
             return;
         }
+        if (getIntent().hasExtra("details")) {
+            setContentView(new DetailsStage(this, "dark".equals(getIntent().getStringExtra("details"))));
+            return;
+        }
         // The returning host may reuse its theme and have no app-bar draw call.
         if (generation == 0) {
             SchemeColors.role0(SchemeColors.fromArgb(0xffffb1d5));

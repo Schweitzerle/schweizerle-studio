@@ -1,5 +1,14 @@
 # Änderungen
 
+## 1.3.0 (2026-12-27)
+
+- **Beeper - Chat:** Neuer Patch „Chat details“: Reaktionen als Glasperlen, die beim Eintreffen Funken schlagen, deine eigene leuchtet in der Akzentfarbe
+- **Beeper - Chat:** Wenn jemand tippt, hüpfen drei flüssige Tropfen in den Farben des Kontakts und fließen ineinander, wahlweise schwingt eine Welle
+- **Beeper - Chat:** Ein Lichtfaden verbindet die Antwort mit ihrer Nachricht, das Zitat liegt auf dünnem Glas
+- **Beeper - Chat:** In Sprachnachrichten läuft eine Woge mit der Stimme mit, Links liegen auf Glas
+- **Beeper - Darstellung:** Beim Halten einer Nachricht weiches Licht in den Farben des Kontakts statt einer Fläche in der Akzentfarbe
+- **Beeper - Studio:** Neue Seite „Details“ zum Ausprobieren, „Bewegung“ gehört jetzt zum Hintergrund
+
 ## 1.2.0 (2026-12-27)
 
 - **Beeper - Studio:** Neu gebaut: große Vorschau zum Anfassen, Werkzeuge für Postfach, Chat und Menüs, Bildkarten statt Listen, eigene Looks speichern

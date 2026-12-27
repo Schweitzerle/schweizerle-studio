@@ -134,7 +134,8 @@ public final class StudioTest {
                 {Variants.HEADERS, BAR_STYLE}, {Variants.ROWS, LIST_STYLE}, {Variants.DECORS, INBOX_FINISH},
                 {Variants.HEADER_DECORS, HEADER_FINISH}, {Variants.GLASS, FINISH}, {Variants.DATES, DAY_STYLE},
                 {Variants.TILES, Options.TILES}, {Variants.POPUPS, POPUP}, {Variants.TINTS, BUBBLE_TINT},
-                {Variants.LOGOS, BADGE_STYLE}, {Variants.RIPPLES, WAVES}};
+                {Variants.LOGOS, BADGE_STYLE}, {Variants.RIPPLES, WAVES}, {Variants.REACTION_CHIPS, REACTIONS},
+                {Variants.TYPING_SIGNS, TYPING}, {Variants.REPLY_LINES, REPLY_LINE}, {Variants.VOICE_BARS, VOICE}};
         for (Object[] rail : rails) {
             @SuppressWarnings("unchecked") java.util.List<Variants.Variant> cards = (java.util.List<Variants.Variant>) rail[0];
             Choice choice = (Choice) rail[1];
@@ -153,6 +154,8 @@ public final class StudioTest {
         Draft fjord = defaults.with(Variants.CHAT_SCENES.get(5).values);
         Draft off = fjord.with(Variants.CHAT_SCENES.get(7).values);
         assert !BACKDROP.get(off) && CHAT_SCENE.get(off).equals(ScenePainter.FJORD);
+        // An activity saved by an older version may name a page that is gone.
+        assert Tool.named("MOTION") == Tool.INBOX_LOOKS && Tool.named("DETAILS") == Tool.DETAILS;
         for (Tool.Screen screen : Tool.Screen.values()) assert screen.tools().get(0).isLooks() && screen.tools().size() <= 5;
     }
 

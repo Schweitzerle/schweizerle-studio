@@ -63,7 +63,7 @@ public final class PatchSettingsActivity extends Activity implements ToolPanel.H
         history = saved == null ? new History(active) : (History) saved.getSerializable("history");
         draft = history.move(0);
         if (saved != null) {
-            tool = Tool.valueOf(saved.getString("tool"));
+            tool = Tool.named(saved.getString("tool"));
             night = saved.getBoolean("night");
         }
         getWindow().setDecorFitsSystemWindows(false);

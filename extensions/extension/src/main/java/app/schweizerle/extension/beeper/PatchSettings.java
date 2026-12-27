@@ -22,6 +22,12 @@ public final class PatchSettings {
     public static final String KEY_DAY_STYLE = "chat_date_style";
     public static final String KEY_DAY_TICK = "chat_date_tick";
     public static final String KEY_REPLY = "chat_reply_glass";
+    public static final String KEY_REACTIONS = "chat_reactions";
+    public static final String KEY_TYPING = "chat_typing";
+    public static final String KEY_REPLY_LINE = "chat_reply_line";
+    public static final String KEY_VOICE = "chat_voice";
+    public static final String KEY_LINKS = "chat_link_glass";
+    public static final String KEY_VEIL = "chat_hold_light";
     public static final String KEY_GRAIN = "paper_grain";
     public static final String KEY_PRINT_OPACITY = "print_opacity";
     public static final float DEFAULT_GRAIN = 0.55f;

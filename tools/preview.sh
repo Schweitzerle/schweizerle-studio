@@ -26,7 +26,7 @@ extra=()
 name=studio
 if [[ ${1:-} == --test-host ]]; then
     name=studio-host
-    extra+=(tools/StudioHost.java tools/TestPortrait.java tools/MomentsStage.java tools/BeeperFakes.java tools/fakes/*.java)
+    extra+=(tools/StudioHost.java tools/TestPortrait.java tools/MomentsStage.java tools/DetailsStage.java tools/BeeperFakes.java $(find tools/fakes -name '*.java'))
     sed -i 's/app.schweizerle.preview"/app.schweizerle.preview.host"/; s@<activity android:name="app.schweizerle.extension.beeper.settings.PatchSettingsActivity"@<activity android:name="app.schweizerle.extension.beeper.settings.PatchSettingsActivity" android:exported="false"/>\n        <activity android:name="app.schweizerle.extension.beeper.StudioHost"@' "$work/AndroidManifest.xml"
 fi
 "$bt/aapt2" link -I "$platform" --manifest "$work/AndroidManifest.xml" -o "$work/base.apk"
