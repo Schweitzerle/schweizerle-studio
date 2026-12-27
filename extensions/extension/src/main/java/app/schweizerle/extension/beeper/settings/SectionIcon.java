@@ -9,7 +9,10 @@ import android.view.View;
 
 /** Hand-drawn line icons on a shared 24-unit grid. */
 final class SectionIcon extends View {
-    enum Glyph { LOOKS, LIST, LAYOUT, BUBBLES, PICTURE, UNDO, REDO, BOOKMARK, COMPARE, THEME }
+    enum Glyph {
+        LOOKS, PICTURE, HEADER, LIST, DECOR, MOTION, BUBBLES, MOMENTS, TILES, POPUP, CORNERS,
+        UNDO, REDO, PLUS, COMPARE, THEME
+    }
 
     private final Glyph glyph;
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -52,11 +55,60 @@ final class SectionIcon extends View {
                     canvas.drawLine(10, y, i == 2 ? 17 : 21, y, line);
                 }
                 break;
-            case LAYOUT:
+            case HEADER:
                 rect.set(3, 3, 21, 21);
                 canvas.drawRoundRect(rect, 4, 4, line);
-                canvas.drawLine(3, 9, 21, 9, line);
-                canvas.drawLine(10, 9, 10, 21, line);
+                canvas.drawLine(3, 10, 21, 10, line);
+                canvas.drawLine(7, 6.5f, 12, 6.5f, line);
+                break;
+            case DECOR:
+                // A blossom with five petals.
+                canvas.drawCircle(12, 12, 1.6f, line);
+                for (int i = 0; i < 5; i++) {
+                    canvas.drawOval(9.2f, 2.4f, 14.8f, 9.4f, line);
+                    canvas.rotate(72, 12, 12);
+                }
+                break;
+            case MOTION:
+                for (int i = 0; i < 3; i++) {
+                    float y = 6 + 6 * i;
+                    path.moveTo(3, y);
+                    path.cubicTo(7, y - 4.5f, 9, y + 4.5f, 12, y);
+                    path.cubicTo(15, y - 4.5f, 17, y + 4.5f, 21, y);
+                }
+                break;
+            case MOMENTS:
+                // The sun over the horizon of a new day.
+                canvas.drawLine(2.5f, 17, 21.5f, 17, line);
+                canvas.drawArc(7, 9.5f, 17, 19.5f, 180, 180, false, line);
+                canvas.drawLine(12, 3, 12, 6, line);
+                canvas.drawLine(4.6f, 7, 6.7f, 9.1f, line);
+                canvas.drawLine(19.4f, 7, 17.3f, 9.1f, line);
+                canvas.drawLine(7.5f, 21, 16.5f, 21, line);
+                break;
+            case TILES:
+                for (int i = 0; i < 3; i++) canvas.drawRoundRect(3, 3 + 6.6f * i, 21, 7.6f + 6.6f * i, 2, 2, line);
+                break;
+            case POPUP:
+                rect.set(8, 3, 21, 19);
+                canvas.drawRoundRect(rect, 3.5f, 3.5f, line);
+                canvas.drawLine(11.5f, 8, 17.5f, 8, line);
+                canvas.drawLine(11.5f, 13.5f, 17.5f, 13.5f, line);
+                canvas.drawLine(3, 6, 3, 21, line);
+                break;
+            case CORNERS:
+                path.moveTo(3, 21);
+                path.lineTo(3, 13);
+                path.cubicTo(3, 7, 7, 3, 13, 3);
+                path.lineTo(21, 3);
+                path.moveTo(9, 21);
+                path.lineTo(9, 15);
+                path.cubicTo(9, 11, 11, 9, 15, 9);
+                path.lineTo(21, 9);
+                break;
+            case PLUS:
+                canvas.drawLine(12, 5, 12, 19, line);
+                canvas.drawLine(5, 12, 19, 12, line);
                 break;
             case BUBBLES:
                 rect.set(2, 4, 16, 11);
@@ -71,16 +123,6 @@ final class SectionIcon extends View {
                 path.moveTo(5, 20);
                 path.lineTo(15, 10);
                 path.lineTo(22, 17);
-                break;
-            case BOOKMARK:
-                path.moveTo(5, 21);
-                path.lineTo(5, 5);
-                path.quadTo(5, 3, 7, 3);
-                path.lineTo(17, 3);
-                path.quadTo(19, 3, 19, 5);
-                path.lineTo(19, 21);
-                path.lineTo(12, 16);
-                path.close();
                 break;
             case UNDO:
             case REDO:

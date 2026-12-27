@@ -16,6 +16,8 @@ import android.util.Log;
 /** Glass over Beeper's own bubble geometry. Never read or copy the content of a message. */
 public final class Optics {
     public static final String CLEAR = "clear", SATIN = "satin", PRISM = "prism";
+    /** For shapes that do not know their place. */
+    public static final float MIDDLE = .5f;
     private static String finish;
     private static float depth;
     private static final int[] colors = new int[16];
@@ -66,6 +68,7 @@ public final class Optics {
 
     static boolean draw(Canvas c, Path shape, float l, float t, float r, float b, float radius, Paint paint) {
         if (count == 0) return false;
+        BubbleGlass glass = BubbleGlass.take();
         int color = paint.getColor();
         int i = 0;
         while (i < count && colors[i] != color) i++;
@@ -84,15 +87,32 @@ public final class Optics {
         }
         if (bounds.height() < 18 * dp || bounds.width() < 20 * dp) return false;
         boolean own = (color & 1) != 0;
-        c.drawPath(shape, paint);
-        illuminate(c, shape, bounds, radius, dp, own ? color : SchemeColors.primaryColor(),
-                own ? Bubbles.usesLightInk(color) : SchemeColors.isDark(), finish, depth);
+        if (glass != null && c.isHardwareAccelerated()) {
+            glass.draw(c, shape, bounds, radius, color, own);
+        } else {
+            c.drawPath(shape, paint);
+            light(c, shape, bounds, radius, dp, color, own, MIDDLE);
+        }
         int flag = own ? kind << 3 : kind;
         if ((logged & flag) == 0) {
             logged |= flag;
             Log.i("SchweizerlePatches", "Glass pass " + (own ? "out " : "in ") + kind);
         }
         return true;
+    }
+
+    /** The light on a bubble. Rise tells how high it is in the window, from 0 to 1. */
+    static void light(Canvas c, Path shape, RectF box, float radius, float dp, int color, boolean own, float rise) {
+        illuminate(c, shape, box, radius, dp, own ? color : SchemeColors.primaryColor(),
+                own ? Bubbles.usesLightInk(color) : SchemeColors.isDark(), finish, depth, rise);
+    }
+
+    static float depth() {
+        return enabled() ? Math.min(1f, depth) : 0f;
+    }
+
+    static boolean isPrism() {
+        return PRISM.equals(finish);
     }
 
     private static String sampleFinish;
@@ -107,22 +127,22 @@ public final class Optics {
     /** The user's own glass finish on a shape the patches draw themselves. */
     static void illuminate(Canvas c, Path shape, RectF box, float radius, float dp, int tint, boolean lightInk) {
         if (sampleFinish != null) {
-            illuminate(c, shape, box, radius, dp, tint, lightInk, sampleFinish, sampleDepth);
+            illuminate(c, shape, box, radius, dp, tint, lightInk, sampleFinish, sampleDepth, MIDDLE);
             return;
         }
         boolean on = enabled();
-        illuminate(c, shape, box, radius, dp, tint, lightInk, on ? finish : CLEAR, on ? depth : 0);
+        illuminate(c, shape, box, radius, dp, tint, lightInk, on ? finish : CLEAR, on ? depth : 0, MIDDLE);
     }
 
     public static void illuminate(Canvas c, Path shape, RectF box, float radius, float dp,
-                                  int tint, boolean lightInk, String finish, float depth) {
+                                  int tint, boolean lightInk, String finish, float depth, float rise) {
         if (Build.VERSION.SDK_INT < 33 || unavailable || depth <= 0 || CLEAR.equals(finish)) {
             Surfaces.drawShine(c, shape, box, dp);
             return;
         }
         try {
             if (lens == null) lens = new Lens();
-            lens.draw(c, shape, box, radius, dp, tint, lightInk, PRISM.equals(finish), Math.min(1, depth));
+            lens.draw(c, shape, box, radius, dp, tint, lightInk, PRISM.equals(finish), Math.min(1, depth), rise);
         } catch (RuntimeException e) {
             unavailable = true;
             Log.w("SchweizerlePatches", "Lens unavailable", e);
@@ -130,46 +150,53 @@ public final class Optics {
         }
     }
 
-    // Refract a virtual softbox through a convex bevel (air / glass IOR). The actual path,
-    // including the small corners of grouped messages, clips the lens and guides its rim.
+    /**
+     * The light of a softbox on a convex pane. The box stands still in the room: a bubble that
+     * scrolls (rise 0 at the bottom of the window, 1 at the top) carries its reflection past it.
+     */
+    static final String LIGHT = """
+            uniform float4 box;
+            uniform float3 lens;
+            uniform float3 tint;
+            uniform float prism, lightInk, rise;
+            half4 main(float2 p) {
+                float2 size = box.zw;
+                float2 uv = (p - box.xy) / size;
+                float2 a = (uv - .5) * size;
+                float r = min(lens.y, min(size.x, size.y) * .5);
+                float2 q = abs(a) - size * .5 + r;
+                float2 corner = max(q, 0.);
+                float d = max(0., r - length(corner) - min(max(q.x, q.y), 0.)) / lens.x;
+                float2 axis = q.x > q.y ? float2(1, 0) : float2(0, 1);
+                float2 outward = sign(a) * (corner + .001 * axis) / (length(corner) + .001);
+                float bevel = 1. - smoothstep(0., 3. + 4. * prism, d);
+                float3 normal = normalize(float3(outward * bevel * (.45 + prism), 1.));
+                float3 ray = refract(float3(0, 0, -1), normal, .68);
+                float2 v = uv + ray.xy * (9. + 17. * prism) * lens.x / size;
+                float beam = v.x + .26 * v.y - .30 - .62 * (rise - .5);
+                float reflection = 1. - smoothstep(.01, .32, abs(beam));
+                float glint = 1. - smoothstep(.005, .095, abs(beam - .04));
+                float face = .04 + .12 * (1. - smoothstep(0., .66, v.y)) + .07 * reflection;
+                float2 lamp = normalize(float2(-.52 + .9 * (rise - .5), -.85));
+                float top = clamp(dot(normal.xy, lamp), 0., 1.);
+                float bottom = clamp(dot(normal.xy, -lamp), 0., 1.);
+                float focus = 1. - smoothstep(0., 1.85, abs(d - 2.2));
+                float hair = exp(-1.9 * d) * (.30 + .95 * top + .42 * bottom);
+                float light = face + (.24 * top + .18 * bottom * focus + .28 * glint * bevel + .30 * hair) * prism;
+                float shadow = .10 * smoothstep(.35, 1., v.y) + .1 * bevel + .29 * lightInk * (1. - bevel);
+                float3 ice = mix(tint, float3(.68, .91, 1.), .55);
+                float3 pearl = mix(ice, float3(1., .79, .65), smoothstep(.38, .82, v.x));
+                float3 spec = mix(mix(tint, float3(1.), .62), pearl, prism * bevel);
+                float3 shade = mix(float3(.025, .035, .075), tint, .16);
+                float frost = (fract(52.982 * fract(dot(p, float2(.06711, .00584)))) - .5) * .045 * (1. - prism);
+                float opacity = clamp((light + shadow) * lens.z, 0., 1.);
+                float3 rgb = mix(shade, spec, light / (light + shadow)) + frost;
+                return half4(clamp(rgb, 0., 1.) * opacity, opacity);
+            }
+            """;
+
     private static final class Lens {
-        final RuntimeShader shader = new RuntimeShader(
-            "uniform float4 box;\n"
-            + "uniform float3 lens;\n"
-            + "uniform float3 tint;\n"
-            + "uniform float prism, lightInk;\n"
-            + "half4 main(float2 p) {\n"
-            + "    float2 size = box.zw;\n"
-            + "    float2 uv = (p - box.xy) / size;\n"
-            + "    float2 a = (uv - .5) * size;\n"
-            + "    float r = min(lens.y, min(size.x,size.y)*.5);\n"
-            + "    float2 q = abs(a) - size*.5 + r;\n"
-            + "    float2 corner = max(q,0.);\n"
-            + "    float d = max(0.,r - length(corner) - min(max(q.x,q.y),0.)) / lens.x;\n"
-            + "    float2 gradient = q.x > q.y ? float2(1,0) : float2(0,1);\n"
-            + "    float2 outward = sign(a) * (corner + .001 * gradient) / (length(corner) + .001);\n"
-            + "    float bevel = 1. - smoothstep(0.,3. + 4.*prism,d);\n"
-            + "    float3 normal = normalize(float3(outward * bevel * (.45 + prism),1.));\n"
-            + "    float3 ray = refract(float3(0,0,-1),normal,.68);\n"
-            + "    float2 v = uv + ray.xy * (9. + 17.*prism) * lens.x / size;\n"
-            + "    float beam = v.x + .26 * v.y - .30;\n"
-            + "    float reflection = 1. - smoothstep(.01,.32,abs(beam));\n"
-            + "    float glint = 1. - smoothstep(.005,.095,abs(beam-.04));\n"
-            + "    float face = .04 + .14 * (1.-smoothstep(0.,.66,v.y)) + .07 * reflection;\n"
-            + "    float top = clamp(dot(normal.xy,float2(-.52,-.85)),0.,1.);\n"
-            + "    float bottom = clamp(dot(normal.xy,float2(.67,.74)),0.,1.);\n"
-            + "    float focus = 1. - smoothstep(0.,1.85,abs(d-2.2));\n"
-            + "    float light = face + (.28*top + .18*bottom*focus + .28*glint*bevel)*prism;\n"
-            + "    float shadow = .12*smoothstep(.35,1.,v.y) + .1*bevel + .29*lightInk*(1.-bevel);\n"
-            + "    float3 ice = mix(tint,float3(.68,.91,1.),.55);\n"
-            + "    float3 pearl = mix(ice,float3(1.,.79,.65),smoothstep(.38,.82,v.x));\n"
-            + "    float3 spec = mix(mix(tint,float3(1.),.62),pearl,prism*bevel);\n"
-            + "    float3 shade = mix(float3(.025,.035,.075),tint,.16);\n"
-            + "    float frost = (fract(52.982 * fract(dot(p, float2(.06711,.00584))))-.5)*.045*(1.-prism);\n"
-            + "    float opacity = (light + shadow) * lens.z;\n"
-            + "    float3 rgb = mix(shade,spec,light/(light+shadow)) + frost;\n"
-            + "    return half4(clamp(rgb,0.,1.) * opacity,opacity);\n"
-            + "}\n");
+        final RuntimeShader shader = new RuntimeShader(LIGHT);
         final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
         final LinearGradient edge = new LinearGradient(0,0,1,1,
@@ -177,12 +204,13 @@ public final class Optics {
                 new float[]{0,.25f,.51f,.7f,1}, Shader.TileMode.CLAMP);
         final android.graphics.Matrix matrix = new android.graphics.Matrix();
 
-        void draw(Canvas c, Path shape, RectF box, float radius, float dp, int color, boolean lightInk, boolean prism, float depth) {
+        void draw(Canvas c, Path shape, RectF box, float radius, float dp, int color, boolean lightInk, boolean prism, float depth, float rise) {
             shader.setFloatUniform("box",box.left,box.top,box.width(),box.height());
             shader.setFloatUniform("lens",dp,radius,depth);
             shader.setFloatUniform("tint",Color.red(color)/255f,Color.green(color)/255f,Color.blue(color)/255f);
             shader.setFloatUniform("lightInk",lightInk ? 1f : 0f);
             shader.setFloatUniform("prism",prism ? 1f : 0f);
+            shader.setFloatUniform("rise",rise);
             fill.setShader(shader);
             c.drawPath(shape,fill);
             matrix.setScale(box.width(),box.height());

@@ -6,7 +6,7 @@ import java.util.Calendar;
 public final class Sky {
     static final int DAY_MINUTES = 24 * 60;
     static final int UNKNOWN = -1;
-    private static final int SUNRISE = 6 * 60, SUNSET = 18 * 60;
+    private static final int SUNRISE = 6 * 60, SUNSET = 18 * 60, DUSK = 50;
 
     /** Hour, colour in the dark theme, colour in the light theme. */
     private static final int[][] HOURS = {
@@ -59,6 +59,13 @@ public final class Sky {
     static boolean isSun(float minutes) {
         float m = wrap(minutes);
         return m >= SUNRISE && m < SUNSET;
+    }
+
+    /** 0 while the sun is well up, 1 while it is well down. */
+    static float night(float minutes) {
+        float m = wrap(minutes);
+        float up = Math.min(m - SUNRISE, SUNSET - m);
+        return Math.max(0f, Math.min(1f, .5f - up / (2f * DUSK)));
     }
 
     /** 0 where sun or moon rises, 1 where it sets. */

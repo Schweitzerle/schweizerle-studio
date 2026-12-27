@@ -5,13 +5,16 @@ import app.morphe.patcher.patch.patch
 import app.schweizerle.patches.beeper.settings.EXTENSION_PACKAGE
 import app.schweizerle.patches.beeper.settings.settingsPatch
 import app.schweizerle.patches.shared.Constants.COMPATIBILITY_BEEPER
+import app.schweizerle.patches.shared.wrapModifier
 
 private const val BUBBLES_CLASS = "${EXTENSION_PACKAGE}Bubbles;"
+private const val GLASS_CLASS = "${EXTENSION_PACKAGE}BubbleGlass;"
 
 @Suppress("unused")
 val glassBubblesPatch = patch(
     name = "Glass bubbles",
-    description = "Choose the tint and opacity of outgoing bubbles. Explicit bubble colors in Beeper take precedence.",
+    description = "Bubbles of glass that bend the chat background at their rim, with a choice of tint and opacity. " +
+        "Explicit bubble colors in Beeper take precedence.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_BEEPER)
@@ -33,5 +36,10 @@ val glassBubblesPatch = patch(
                 move-result-wide p3
             """,
         )
+
+        // Glass has to know where it lies to bend what is behind it. Later index first.
+        BubbleSurfaceFingerprint.instructionMatches.map { it.index }.sortedDescending().forEach { background ->
+            BubbleSurfaceFingerprint.method.wrapModifier(background, "$GLASS_CLASS->follow")
+        }
     }
 }

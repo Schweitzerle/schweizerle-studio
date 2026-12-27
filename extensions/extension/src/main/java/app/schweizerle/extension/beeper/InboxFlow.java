@@ -28,6 +28,7 @@ public final class InboxFlow implements ViewTreeObserver.OnPreDrawListener {
 
     /** AndroidComposeView keeps full control of event dispatch. */
     public static void touch(MotionEvent event) {
+        AvatarBackdrop.touch(event);
         ParticleLayer layer=particles.get();
         if (mounted && layer!=null && layer.hasWindowFocus()) layer.motion(event);
     }
@@ -75,9 +76,20 @@ public final class InboxFlow implements ViewTreeObserver.OnPreDrawListener {
         }
         ParticleLayer layer=particles.get();
         if (layer!=null && view instanceof ViewGroup) ((ViewGroup)view).removeView(layer);
+        if (view!=null) rest(view,false);
         particles.clear();
         mounted=false;
         decor.clear();
+    }
+
+    /**
+     * While something floats above the inbox, the inbox itself is kept as a texture. Otherwise every
+     * frame of the particles would compute the scene and all rows again.
+     */
+    private static void rest(View root, boolean on) {
+        View content=root.findViewById(android.R.id.content);
+        int type=on ? View.LAYER_TYPE_HARDWARE : View.LAYER_TYPE_NONE;
+        if (content!=null && content.getLayerType()!=type) content.setLayerType(type,null);
     }
 
     static void reset() {
@@ -200,6 +212,7 @@ public final class InboxFlow implements ViewTreeObserver.OnPreDrawListener {
             ParticleLayer layer=particles.get();
             if (layer!=null && root!=null) {
                 layer.show(present);
+                rest(root,layer.getVisibility()==View.VISIBLE);
             }
             if (!mounted || !active()) return true;
             int oldLeft = left, oldRight = right;

@@ -53,6 +53,11 @@ final class LiveNode implements Choreographer.FrameCallback {
         canvas.restore();
     }
 
+    /** Records again at once, for a frame that is already being prepared. */
+    void update() {
+        if (width > 0 && node.hasDisplayList()) record();
+    }
+
     /** Something the picture depends on has changed. */
     void refresh() {
         if (Looper.myLooper() != Looper.getMainLooper()) {

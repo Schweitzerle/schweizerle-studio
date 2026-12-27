@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "patches": [
     {
       "name": "Avatar backdrop",
@@ -140,7 +140,7 @@
     },
     {
       "name": "Glass bubbles",
-      "description": "Choose the tint and opacity of outgoing bubbles. Explicit bubble colors in Beeper take precedence.",
+      "description": "Bubbles of glass that bend the chat background at their rim, with a choice of tint and opacity. Explicit bubble colors in Beeper take precedence.",
       "default": true,
       "category": null,
       "compatiblePackages": [

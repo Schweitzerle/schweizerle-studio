@@ -65,7 +65,7 @@ public final class Horizon {
     }
 
     /** One moment of the sunrise in logical dp. */
-    static void paint(Canvas c, float w, float h, int base, int tone, float t) {
+    public static void paint(Canvas c, float w, float h, int base, int tone, float t) {
         boolean dark = SchemeColors.isDark(base);
         float open = 1 - (1 - t) * (1 - t) * (1 - t);
         float flash = (float) Math.sin(Math.PI * Math.min(1f, t * 1.15f));

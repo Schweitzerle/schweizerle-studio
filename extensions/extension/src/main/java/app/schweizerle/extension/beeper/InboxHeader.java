@@ -8,7 +8,7 @@ import android.graphics.RuntimeShader;
 
 /** One continuous sheet of coloured light from the system inset into the first rows. */
 public final class InboxHeader {
-    // Two satin folds. The fine grain is locked to the display, never to the clock.
+    // Two satin folds. A trace of noise hides the steps between colours.
     private static final String SOURCE =
             "uniform float2 size; uniform float reveal; uniform float dark; uniform float plain; uniform float level;\n"
             + "layout(color) uniform half4 base; layout(color) uniform half4 warm;\n"
@@ -21,12 +21,13 @@ public final class InboxHeader {
             + "  float fold = (1.-smoothstep(.0,.22,abs(f)))*(1.-smoothstep(-.016,.005,f));\n"
             + "  float glint = (1.-smoothstep(.0,.006,abs(d)))*smoothstep(.24,.91,x);\n"
             + "  float sweep = (1.-smoothstep(0.,.26,abs(x+.24*y-1.95*reveal+.42)));\n"
-            + "  float grain = fract(52.982*fract(dot(floor(p),float2(.06711056,.00583715))))-.5;\n"
+            + "  float3 dust = fract(p.xyx*.1031); dust += dot(dust,dust.yzx+33.33);\n"
+            + "  float grain = fract((dust.x+dust.y)*dust.z)-.5;\n"
             + "  float3 pigment = mix(warm.rgb,cool.rgb,smoothstep(.04,.95,x+.22*d));\n"
             + "  float t = .16+.22*(1.-smoothstep(.0,.61,abs(d+.14)))+.21*ridge+.19*fold;\n"
-            + "  t += .29*glint+.16*sweep+.068*grain;\n"
+            + "  t += .29*glint+.16*sweep+.022*grain;\n"
             + "  float cloud = length((uv-float2(.12,.22))*float2(1.13,1.52));\n"
-            + "  float mist = .24+.32*(1.-smoothstep(.0,.94,cloud))+.19*x+.052*grain;\n"
+            + "  float mist = .24+.32*(1.-smoothstep(.0,.94,cloud))+.19*x+.018*grain;\n"
             + "  t = mix(t,mist,plain);\n"
             + "  float3 rgb = mix(base.rgb,pigment,t*mix(.69,.85,dark));\n"
             + "  float a = (1.-smoothstep(.06,1.,y+.12*sin(x*5.)*y*(1.-y)))*(.91-.17*reveal);\n"
@@ -65,8 +66,10 @@ public final class InboxHeader {
                 artHeight = height;
                 lastDetail = detail;
                 lastFinish = finish;
-                art = new InboxFinish(finish,detail,width,height,dp,base,accent,base);
+                art = new InboxFinish(finish,detail,width,height,dp,base,accent,accent,true);
             }
+            // The colours of the two uppermost chats run through the decor as well.
+            art.colors(left == 0 ? accent : RowGlass.onPaper(left, base), right == 0 ? accent : RowGlass.onPaper(right, base));
             art.header(c,inset);
         }
     }

@@ -8,16 +8,15 @@ import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
-import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.RuntimeShader;
-import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.MotionEvent;
 import android.view.PixelCopy;
 import android.view.View;
 import android.view.WindowInsets;
@@ -45,42 +44,40 @@ public final class AvatarBackdrop {
 
     private static final String SHADER_NAME = "schweizerle-avatar-backdrop";
 
-    private static final String SHADER_SOURCE =
-            "uniform float2 iResolution;\n"
-                    + "uniform float iTime;\n"
-                    + "uniform shader uAvatar;\n"
-                    + "uniform float2 uAvatarSize;\n"
-                    + "uniform float2 uWindow;\n"
-                    + "uniform float uClock;\n"
-                    + "uniform float uFade;\n"
-                    + "uniform float uStrength;\n"
-                    + "uniform float uSaturation;\n"
-                    + "uniform float uBrightness;\n"
-                    + "uniform float uDrift, uBlur, uDay;\n"
-                    // Night dims the picture toward black, day lifts it toward white by the same measure.
-                    + "vec3 tone(vec3 c) { return mix(c*uBrightness, 1.-(1.-c)*uBrightness*.74, uDay); }\n"
-                    + "uniform vec3 uBase;\n"
-                    + "vec4 main(vec2 fragCoord) {\n"
-                    // The message area ends at the bottom of the window; shift to window coordinates.
-                    + "    vec2 c = fragCoord + vec2(0.0, uWindow.y - iResolution.y) - 0.5 * uWindow;\n"
-                    + "    float t = uClock + iTime * 0.0;\n"
-                    + "    float a = uDrift * 0.10 * sin(t * 0.13);\n"
-                    + "    c = vec2(c.x * cos(a) - c.y * sin(a), c.x * sin(a) + c.y * cos(a));\n"
-                    + "    c += uDrift * 0.03 * uWindow * vec2(sin(t * 0.11), cos(t * 0.09));\n"
-                    + "    float scale = (1.13 + .15*uBlur) * max(uWindow.x / uAvatarSize.x, uWindow.y / uAvatarSize.y);\n"
-                    + "    vec3 img = uAvatar.eval(c / scale + 0.5 * uAvatarSize).rgb;\n"
-                    + "    float luma = dot(img, vec3(0.299, 0.587, 0.114));\n"
-                    + "    img = tone(clamp(mix(vec3(luma), img, uSaturation), 0.0, 1.0));\n"
-                    + "    vec2 uv = (fragCoord + vec2(0,uWindow.y-iResolution.y)) / max(uWindow,vec2(1));\n"
-                    + "    float rim = smoothstep(.16,.68,length((uv-.5)*vec2(.91,1.26)));\n"
-                    // The corners borrow colour from the same portrait. Leave sharp photos intact.
-                    + "    vec3 spill = uAvatar.eval((.13+.74*uv)*uAvatarSize).rgb;\n"
-                    + "    float brightness = dot(spill,vec3(.299,.587,.114));\n"
-                    + "    spill = tone(clamp(mix(vec3(brightness),spill,uSaturation),0.,1.));\n"
-                    + "    img = mix(img,spill,.56*rim*uBlur);\n"
-                    + "    vec3 bg = mix(uBase, img, uStrength*uFade*(1.-.27*uBlur*(1.-rim)));\n"
-                    + "    return vec4(bg, 1.0);\n"
-                    + "}\n";
+    static final String PHOTO = """
+            uniform float2 iResolution;
+            uniform float iTime;
+            uniform shader uAvatar;
+            uniform float2 uAvatarSize, uWindow;
+            uniform float uClock, uStrength, uSaturation, uBrightness, uDrift, uBlur, uDay;
+            uniform float3 uBase;
+            // Night dims the picture toward black, day lifts it toward white by the same measure.
+            float3 tone(float2 at) {
+                float3 c = uAvatar.eval(at).rgb;
+                c = clamp(mix(float3(dot(c, float3(.299, .587, .114))), c, uSaturation), 0., 1.);
+                return mix(c * uBrightness, 1. - (1. - c) * uBrightness * .74, uDay);
+            }
+            half4 main(float2 p) {
+                // The message area ends at the bottom of the window; shift to window coordinates.
+                float2 at = p + float2(0., uWindow.y - iResolution.y);
+                float2 uv = at / max(uWindow, float2(1.));
+                float t = uClock + iTime * 0.;
+                float2 c = at - .5 * uWindow;
+                float a = uDrift * .10 * sin(t * .13);
+                c = float2(c.x * cos(a) - c.y * sin(a), c.x * sin(a) + c.y * cos(a));
+                c += uDrift * .03 * uWindow * float2(sin(t * .11), cos(t * .09));
+                // A blurred portrait breathes: two slow swells carry its colours around.
+                c += uDrift * uBlur * uWindow * .055 * float2(sin(3.1 * uv.y + t * .21), sin(2.6 * uv.x - t * .17));
+                float scale = (1.13 + .15 * uBlur) * max(uWindow.x / uAvatarSize.x, uWindow.y / uAvatarSize.y);
+                float3 img = tone(c / scale + .5 * uAvatarSize);
+                float rim = smoothstep(.16, .68, length((uv - .5) * float2(.91, 1.26)));
+                // The corners borrow colour from the same portrait. Leave sharp photos intact.
+                img = mix(img, tone((.13 + .74 * uv) * uAvatarSize), .56 * rim * uBlur);
+                float lamp = 1. - smoothstep(0., .75, length((uv - float2(.18 + .10 * sin(t * .15), .05)) * float2(1., .8)));
+                img = mix(img, mix(1. - (1. - img) * (1. - img), img * img, uDay * .5), .30 * lamp * uBlur);
+                return half4(mix(uBase, img, uStrength * (1. - .27 * uBlur * (1. - rim))), 1.);
+            }
+            """;
 
     /** Header avatar: centre in dp from the left edge and from the bottom of the status bar. */
     private static final float AVATAR_CENTER_X_DP = 75.4f;
@@ -89,20 +86,18 @@ public final class AvatarBackdrop {
     private static final float AVATAR_SAMPLE_HALF_DP = 13f;
 
     private static final int SAMPLE_SIZE_PX = 48;
-    private static final int BLUR_RADIUS_PX = 4;
-    private static final int BLUR_PASSES = 3;
     /** The avatar loads after the screen opens, so it is read a few times. */
     private static final long[] CAPTURE_DELAYS_MS = {300L, 900L, 2500L};
 
     private static final long CHAT_CLOSED_AFTER_MS = 350L;
     private static final long CLOSE_CHECK_MARGIN_MS = 20L;
     private static final Runnable CLOSE_CHECK = AvatarBackdrop::redrawBackground;
-    private static final float FADE_PER_MS = 1f / 500f;
-    private static final float CLOCK_PERIOD_S = 3600f;
-    private static final float CHANNEL_MAX = 255f;
+    private static final float OPEN_MS = 680f, CLOSE_MS = 380f;
     private static final float MIN_BRIGHTNESS = 0.12f;
+    /** The inbox scene drifts this long after a touch, and the last part of it is the way to rest. */
+    private static final long AWAKE_MS = 4200L, REST_MS = 1600L;
+    private static final long SETTLE_MS = 900L;
 
-    private static final int FULL_SIDE_PX = 720;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Executor WORKER = Executors.newSingleThreadExecutor();
     private static final AvatarLibrary LIBRARY = new AvatarLibrary();
@@ -111,24 +106,27 @@ public final class AvatarBackdrop {
     private static boolean glassBars;
     private static String chatScene;
     private static String listScene;
-    private static float printOpacity;
-    private static float grain;
-    private static float strength;
-    private static float saturation;
-    private static float drift;
-    private static float brightness;
-    private static float blurAmount;
+    private static final ScenePainter.Look chatLook = new ScenePainter.Look();
+    private static final ScenePainter.Look listLook = new ScenePainter.Look();
+    private static final ChatMotion.Motion STILL = new ChatMotion.Motion();
+    private static ScenePainter chatPainter = new ScenePainter();
+    private static ScenePainter listPainter = new ScenePainter();
+    private static float chatOpacity;
     private static boolean fromFile;
 
     private static WeakReference<RuntimeShader> currentShader = new WeakReference<>(null);
     private static Bitmap avatar;
     private static BitmapShader avatarShader;
     private static BitmapShader boundShader;
+    private static float windowWidth, windowHeight, density, eyeX, eyeY;
+    private static float iris, closingFrom;
+    private static long openedMs, awakeUntil, listStamp, rimStamp;
+    private static double listClock;
     private static WeakReference<BackdropDrawable> drawable = new WeakReference<>(null);
     private static long lastContentDrawMs;
     private static boolean nativeChat;
     private static float fade;
-    private static long lastFadeStepMs, avatarStart;
+    private static long lastFadeStepMs;
 
     static void resetSettings() {
         MAIN.removeCallbacks(CLOSE_CHECK);
@@ -140,8 +138,11 @@ public final class AvatarBackdrop {
         boundShader = null;
         lastContentDrawMs = 0;
         nativeChat = false;
-        fade = 0;
+        fade = iris = closingFrom = 0;
+        rimStamp = 0;
         enabled = null;
+        chatPainter = new ScenePainter();
+        listPainter = new ScenePainter();
     }
 
     private AvatarBackdrop() {
@@ -173,8 +174,7 @@ public final class AvatarBackdrop {
     }
 
     private static String sourceCode() {
-        return ChatMotion.wrap(Opal.SCENE.equals(chatScene) ? Opal.SOURCE :
-                Landscape.isPrint(chatScene) ? Landscape.SOURCE : SHADER_SOURCE);
+        return ChatMotion.wrap(ScenePainter.source(chatScene));
     }
 
     /** Called when the app prepares a new background shader, which happens when a chat opens. */
@@ -185,18 +185,14 @@ public final class AvatarBackdrop {
             }
             currentShader = new WeakReference<>(shader);
             redrawBackground();
-            ChatMotion.begin(drift > 0);
+            ChatMotion.begin(true);
             boundShader = null;
             fromFile = false;
             avatar = null;
             avatarShader = null;
+            openedMs = SystemClock.uptimeMillis();
             ChatTone.reset();
-            if (Opal.SCENE.equals(chatScene)) return;
-            if (Landscape.isPrint(chatScene)) {
-                Landscape.bind(shader, chatScene);
-                return;
-            }
-            bind(shader, placeholder(), 1f, 1f);
+            ScenePainter.prepare(shader, chatScene);
             for (long delay : CAPTURE_DELAYS_MS) {
                 MAIN.postDelayed(() -> capture(shader), delay);
             }
@@ -219,13 +215,19 @@ public final class AvatarBackdrop {
             }
             View decor = activity.getWindow().getDecorView();
             BackdropDrawable background = ensureDrawable(activity);
+            measure(decor);
             stepFade();
             if (avatarShader != null && boundShader != avatarShader) {
-                bind(shader, avatarShader, avatar.getWidth(), avatar.getHeight());
+                ScenePainter.bindPicture(shader, avatarShader, avatar.getWidth());
                 boundShader = avatarShader;
             }
-            applyUniforms(shader, decor.getWidth(), decor.getHeight());
+            describeChat();
+            ScenePainter.uniforms(shader, chatScene, chatLook, windowWidth, windowHeight);
+            ChatMotion.CHAT.bind(shader, chatLook.drift, density, eyeX, eyeY, iris);
             background.invalidateSelf();
+            BubbleGlass.sceneMoved(Landscape.motion(chatLook.drift),
+                    iris < 1f || ChatMotion.CHAT.lively() || lastContentDrawMs - openedMs < SETTLE_MS
+                            || ChatTone.isChanging());
             // When the chat closes, nothing draws the window background again. This check after the
             // last chat frame starts the fade-out; every new chat frame pushes it back.
             MAIN.removeCallbacks(CLOSE_CHECK);
@@ -246,13 +248,7 @@ public final class AvatarBackdrop {
             }
             chatScene = preferences.getString(PatchSettings.KEY_CHAT_SCENE, Landscape.PHOTO);
             listScene = preferences.getString(PatchSettings.KEY_LIST_BACKGROUND, PatchSettings.DEFAULT_LIST_BACKGROUND);
-            grain = preferences.getFloat(PatchSettings.KEY_GRAIN, PatchSettings.DEFAULT_GRAIN);
-            printOpacity = preferences.getFloat(PatchSettings.KEY_PRINT_OPACITY, PatchSettings.DEFAULT_PRINT_OPACITY);
-            strength = preferences.getFloat(PatchSettings.KEY_BACKDROP_STRENGTH, PatchSettings.DEFAULT_BACKDROP_STRENGTH);
-            saturation = preferences.getFloat(PatchSettings.KEY_BACKDROP_SATURATION, PatchSettings.DEFAULT_BACKDROP_SATURATION);
-            brightness = preferences.getFloat(PatchSettings.KEY_BACKDROP_BRIGHTNESS, PatchSettings.DEFAULT_BACKDROP_BRIGHTNESS);
-            blurAmount = preferences.getFloat(PatchSettings.KEY_BACKDROP_BLUR, PatchSettings.DEFAULT_BACKDROP_BLUR);
-            drift = preferences.getBoolean(PatchSettings.KEY_BACKDROP_DRIFT, true) ? 1f : 0f;
+            readLooks(preferences);
             enabled = preferences.getBoolean(PatchSettings.KEY_BACKDROP, true);
             glassBars = PatchSettings.glassBars(preferences);
             Log.i("SchweizerlePatches", "Glass pass setup: backdrop=" + enabled
@@ -261,6 +257,79 @@ public final class AvatarBackdrop {
         }
         return enabled;
     }
+
+    private static void readLooks(SharedPreferences preferences) {
+        boolean picture = ScenePainter.needsPicture(chatScene);
+        chatOpacity = picture
+                ? preferences.getFloat(PatchSettings.KEY_BACKDROP_STRENGTH, PatchSettings.DEFAULT_BACKDROP_STRENGTH)
+                : preferences.getFloat(PatchSettings.KEY_PRINT_OPACITY, PatchSettings.DEFAULT_PRINT_OPACITY);
+        chatLook.grain = listLook.grain = preferences.getFloat(PatchSettings.KEY_GRAIN, PatchSettings.DEFAULT_GRAIN);
+        chatLook.saturation = preferences.getFloat(PatchSettings.KEY_BACKDROP_SATURATION, PatchSettings.DEFAULT_BACKDROP_SATURATION);
+        chatLook.brightness = preferences.getFloat(PatchSettings.KEY_BACKDROP_BRIGHTNESS, PatchSettings.DEFAULT_BACKDROP_BRIGHTNESS);
+        chatLook.blur = ScenePainter.blur(chatScene,
+                preferences.getFloat(PatchSettings.KEY_BACKDROP_BLUR, PatchSettings.DEFAULT_BACKDROP_BLUR));
+        chatLook.drift = preferences.getBoolean(PatchSettings.KEY_BACKDROP_DRIFT, true);
+        listLook.opacity = preferences.getFloat(PatchSettings.KEY_LIST_OPACITY,
+                preferences.getFloat(PatchSettings.KEY_PRINT_OPACITY, PatchSettings.DEFAULT_LIST_OPACITY));
+    }
+
+    /** Colours can change with every frame: the theme, or a picture that has just been read. */
+    private static void describeChat() {
+        chatLook.base = SchemeColors.baseColor();
+        chatLook.opacity = chatOpacity * (chatIsOpen() || closingFrom <= 0f ? 1f : fade / closingFrom);
+        chatLook.warm = ChatTone.warm();
+        chatLook.cool = ChatTone.cool();
+    }
+
+    /** Window size and the place of the profile picture in the header, where a chat's scene opens. */
+    private static void measure(View decor) {
+        windowWidth = decor.getWidth();
+        windowHeight = decor.getHeight();
+        density = decor.getResources().getDisplayMetrics().density;
+        WindowInsets insets = decor.getRootWindowInsets();
+        int top = insets == null ? 0 : insets.getInsets(WindowInsets.Type.statusBars()).top;
+        eyeX = AVATAR_CENTER_X_DP * density;
+        eyeY = top + AVATAR_CENTER_Y_DP * density;
+        ChatMotion.window(windowWidth, windowHeight);
+    }
+
+    // region Glass above the scene
+
+    /** Draws the scene as the rim of a pane at atX, atY of the window sees it. */
+    static void bend(Canvas canvas, android.graphics.Path shape, android.graphics.RectF box, ScenePainter.Pane pane,
+                     float atX, float atY) {
+        if (!Boolean.TRUE.equals(enabled) || !chatIsOpen() || currentShader.get() == null || iris <= 0f) return;
+        if (!chatPainter.holds(chatScene, avatarShader)) return;
+        long now = SystemClock.uptimeMillis();
+        if (now != rimStamp) {
+            rimStamp = now;
+            describeChat();
+            chatPainter.scene(chatScene, chatLook, windowWidth, windowHeight, density, ChatMotion.CHAT, eyeX, eyeY, iris);
+        }
+        chatPainter.bend(canvas, shape, box, pane, atX, atY);
+    }
+
+    static boolean onScreen(float y, float height) {
+        return y < windowHeight && y + height > 0;
+    }
+
+    /** 0 at the lower edge of the window, 1 at the upper one. */
+    static float rise(float y) {
+        return windowHeight <= 0 ? Optics.MIDDLE : Math.max(0f, Math.min(1f, 1f - y / windowHeight));
+    }
+
+    /** Beeper's root view gets a touch. Only its place is used, and only for the picture behind. */
+    static void touch(MotionEvent event) {
+        if (chatIsOpen()) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) ChatMotion.touch(event.getRawX(), event.getRawY());
+            return;
+        }
+        boolean asleep = SystemClock.uptimeMillis() > awakeUntil - REST_MS;
+        awakeUntil = SystemClock.uptimeMillis() + AWAKE_MS;
+        if (asleep) redrawBackground();
+    }
+
+    // endregion
 
     static void invalidateInbox() {
         BackdropDrawable current = drawable.get();
@@ -288,98 +357,22 @@ public final class AvatarBackdrop {
         return SystemClock.uptimeMillis() - lastContentDrawMs < CHAT_CLOSED_AFTER_MS;
     }
 
-    /** Moves the fade toward 1 while a chat with a captured avatar is open, toward 0 otherwise. */
+    /** Moves the fade toward 1 while a chat with a ready scene is open, toward 0 otherwise. */
     private static void stepFade() {
         long now = SystemClock.uptimeMillis();
-        float step = Math.min(64L, now - lastFadeStepMs) * FADE_PER_MS;
+        long passed = Math.min(64L, now - lastFadeStepMs);
         lastFadeStepMs = now;
-        float target = chatIsOpen() && (avatarShader != null || Landscape.isPrint(chatScene) || Opal.SCENE.equals(chatScene)) ? 1f : 0f;
+        boolean open = chatIsOpen();
+        float target = open && (avatarShader != null || !ScenePainter.needsPicture(chatScene)) ? 1f : 0f;
+        if (open) closingFrom = 0f;
+        else if (closingFrom == 0f) closingFrom = fade;
         if (!Landscape.motion(true)) {
-            fade = target;
+            fade = iris = target;
             return;
         }
-        fade = target > fade ? Math.min(target, fade + step) : Math.max(target, fade - step);
-    }
-
-    private static void applyUniforms(RuntimeShader shader, float windowWidth, float windowHeight) {
-        int base = SchemeColors.baseColor();
-        ChatMotion.bind(shader, drift > 0);
-        if (Landscape.isPrint(chatScene)) {
-            Landscape.uniforms(shader, windowWidth, windowHeight, base, printOpacity * fade, grain, drift > 0);
-            return;
-        }
-        if (Opal.SCENE.equals(chatScene)) {
-            Opal.uniforms(shader, windowWidth, windowHeight, base, printOpacity * fade, drift > 0);
-            return;
-        }
-        float reveal = Landscape.motion(true) ? Math.min(1f, (SystemClock.uptimeMillis() - avatarStart) / 500f) : 1f;
-        photoUniforms(shader, windowWidth, windowHeight, base, blurAmount,
-                avatarShader == null ? 0f : strength * reveal, saturation, brightness, drift > 0, fade);
-    }
-
-    private static void photoUniforms(RuntimeShader shader, float w, float h, int base, float blur,
-                                      float strength, float saturation, float brightness, boolean motion, float fade) {
-        shader.setFloatUniform("uBlur", blur);
-        shader.setFloatUniform("uWindow", w, h);
-        shader.setFloatUniform("uClock", (SystemClock.uptimeMillis() / 1000f) % CLOCK_PERIOD_S);
-        shader.setFloatUniform("uFade", fade);
-        shader.setFloatUniform("uStrength", strength);
-        shader.setFloatUniform("uSaturation", saturation);
-        shader.setFloatUniform("uDrift", Landscape.motion(motion) ? 1f : 0f);
-        shader.setFloatUniform("uBrightness", brightness);
-        shader.setFloatUniform("uDay", SchemeColors.isDark(base) ? 0f : 1f);
-        shader.setFloatUniform("uBase",
-                Color.red(base) / CHANNEL_MAX, Color.green(base) / CHANNEL_MAX, Color.blue(base) / CHANNEL_MAX);
-    }
-
-    /** Same shader and blur as the chat, but the only input is a locally drawn illustration. */
-    public static final class Sample {
-        private final Bitmap original;
-        private final RuntimeShader shader = new RuntimeShader(SHADER_SOURCE);
-        private final Paint brush = new Paint();
-        private float lastBlur = -1;
-
-        public Sample(Bitmap original) {
-            this.original = original;
-        }
-
-        public void draw(Canvas c, float w, float h, int base, float amount, float intensity,
-                         float color, float luminance, boolean motion) {
-            if (lastBlur != amount) {
-                int side = Math.min(original.getWidth(), pictureSize(amount));
-                Bitmap small = Bitmap.createScaledBitmap(original, side, side, true)
-                        .copy(Bitmap.Config.ARGB_8888, true);
-                blur(small, blurRadius(amount));
-                BitmapShader image = new BitmapShader(small, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-                image.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);
-                bind(shader, image, side, side);
-                lastBlur = amount;
-            }
-            shader.setFloatUniform("iResolution", w,h);
-            shader.setFloatUniform("iTime",0f);
-            photoUniforms(shader,w,h,base,amount,intensity,color,luminance,motion,1f);
-            brush.setShader(shader);
-            c.drawRect(0,0,w,h,brush);
-        }
-    }
-
-    private static int pictureSize(float amount) {
-        return Math.round(FULL_SIDE_PX / (1f + amount * (FULL_SIDE_PX / (float) SAMPLE_SIZE_PX - 1f)));
-    }
-
-    private static int blurRadius(float amount) {
-        return Math.round(BLUR_RADIUS_PX * Math.min(1f, amount * 4f));
-    }
-
-    private static void bind(RuntimeShader shader, BitmapShader image, float width, float height) {
-        shader.setInputShader("uAvatar", image);
-        shader.setFloatUniform("uAvatarSize", width, height);
-    }
-
-    private static BitmapShader placeholder() {
-        Bitmap pixel = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
-        pixel.eraseColor(SchemeColors.baseColor());
-        return new BitmapShader(pixel, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        fade = target > fade ? Math.min(target, fade + passed / OPEN_MS) : Math.max(target, fade - passed / CLOSE_MS);
+        // The scene opens from the profile picture. On the way back the open part fades as a whole.
+        if (open) iris = fade * fade * (3f - 2f * fade);
     }
 
     /** Installs the window background on an activity of the app. Called when one comes to the front. */
@@ -427,9 +420,11 @@ public final class AvatarBackdrop {
         try {
             PixelCopy.request(activity.getWindow(), area, sample, result -> {
                 if (result == PixelCopy.SUCCESS && currentShader.get() == shader && isBrightEnough(sample)) {
+                    ChatTone.read(sample);
+                    if (!ScenePainter.needsPicture(chatScene)) return;
                     Bitmap sharp = sample.copy(Bitmap.Config.ARGB_8888, false);
                     if (!fromFile) {
-                        blur(sample, Math.round(BLUR_RADIUS_PX * blurAmount));
+                        Blur.sample(sample, chatLook.blur);
                         show(sample);
                     }
                     Context context = activity.getApplicationContext();
@@ -442,12 +437,9 @@ public final class AvatarBackdrop {
     }
 
     private static void show(Bitmap picture) {
-        if (avatarShader == null) avatarStart = SystemClock.uptimeMillis();
         avatar = picture;
-        ChatTone.read(picture);
-        BitmapShader image = new BitmapShader(picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-        image.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);
-        avatarShader = image;
+        avatarShader = ScenePainter.pictureShader(picture);
+        chatPainter.picture(avatarShader, picture.getWidth());
     }
 
     /**
@@ -461,17 +453,11 @@ public final class AvatarBackdrop {
                 return;
             }
             // More blur needs fewer pixels: the picture is shrunk first, then blurred a little.
-            int side = pictureSize(blurAmount);
-            Bitmap decoded = AvatarLibrary.decode(file, side);
+            Bitmap decoded = AvatarLibrary.decode(file, Blur.side(chatLook.blur));
             if (decoded == null) {
                 return;
             }
-            int crop = Math.min(decoded.getWidth(), decoded.getHeight());
-            Bitmap square = Bitmap.createBitmap(decoded, (decoded.getWidth() - crop) / 2,
-                    (decoded.getHeight() - crop) / 2, crop, crop);
-            Bitmap picture = Bitmap.createScaledBitmap(square, side, side, true)
-                    .copy(Bitmap.Config.ARGB_8888, true);
-            blur(picture, blurRadius(blurAmount));
+            Bitmap picture = Blur.soften(decoded, chatLook.blur);
             MAIN.post(() -> {
                 if (currentShader.get() == shader) {
                     fromFile = true;
@@ -485,7 +471,7 @@ public final class AvatarBackdrop {
 
     /** An empty header is as dark as the bar. Such a sample is not an avatar. */
     private static boolean isBrightEnough(Bitmap sample) {
-        int[] pixels = pixels(sample);
+        int[] pixels = Blur.pixels(sample);
         float[] hsv = new float[3];
         float brightest = 0f;
         for (int pixel : pixels) {
@@ -495,59 +481,12 @@ public final class AvatarBackdrop {
         return brightest >= MIN_BRIGHTNESS;
     }
 
-    private static int[] pixels(Bitmap bitmap) {
-        int[] pixels = new int[bitmap.getWidth() * bitmap.getHeight()];
-        bitmap.getPixels(pixels, 0, bitmap.getWidth(), 0, 0, bitmap.getWidth(), bitmap.getHeight());
-        return pixels;
-    }
-
-    /** Box blur, repeated, which approximates a Gaussian blur. Edges are clamped. */
-    private static void blur(Bitmap bitmap, int radius) {
-        if (radius <= 0) {
-            return;
-        }
-        int width = bitmap.getWidth();
-        int height = bitmap.getHeight();
-        int[] source = pixels(bitmap);
-        int[] target = new int[source.length];
-        for (int pass = 0; pass < BLUR_PASSES; pass++) {
-            blurLines(source, target, width, height, 1, width, radius);
-            blurLines(target, source, height, width, width, 1, radius);
-        }
-        bitmap.setPixels(source, 0, width, 0, 0, width, height);
-    }
-
-    /** Blurs along lines of {@code length} pixels spaced {@code step} apart in the array. */
-    private static void blurLines(int[] source, int[] target, int length, int lines, int step, int lineStep,
-                                  int radius) {
-        int window = 2 * radius + 1;
-        for (int line = 0; line < lines; line++) {
-            int start = line * lineStep;
-            for (int i = 0; i < length; i++) {
-                int red = 0;
-                int green = 0;
-                int blue = 0;
-                for (int k = -radius; k <= radius; k++) {
-                    int pixel = source[start + Math.max(0, Math.min(length - 1, i + k)) * step];
-                    red += Color.red(pixel);
-                    green += Color.green(pixel);
-                    blue += Color.blue(pixel);
-                }
-                target[start + i * step] = Color.rgb(red / window, green / window, blue / window);
-            }
-        }
-    }
-
     // endregion
 
     /** Window background: the base color of the app, and over it the same picture as the chat. */
     private static final class BackdropDrawable extends Drawable {
 
         final WeakReference<Activity> activity;
-        private final Paint paint = new Paint();
-        private final RuntimeShader shader = new RuntimeShader(sourceCode());
-        private final Landscape print = glassBars && Landscape.isPrint(listScene) ? new Landscape() : null;
-        private BitmapShader bound;
         private final InboxHeader header = new InboxHeader();
         private long revealStart;
         private final float light, reach, detail;
@@ -581,11 +520,6 @@ public final class AvatarBackdrop {
                     InboxFinish.NONE);
             detail = prefs.getFloat(link ? PatchSettings.KEY_INBOX_DETAIL : PatchSettings.KEY_HEADER_DETAIL,
                     PatchSettings.DEFAULT_DETAIL);
-            if (Landscape.isPrint(chatScene) && Boolean.TRUE.equals(enabled)) {
-                Landscape.bind(shader, chatScene);
-            } else if (Landscape.PHOTO.equals(chatScene)) {
-                bind(shader, placeholder(), 1f, 1f);
-            }
         }
 
         @Override
@@ -603,28 +537,31 @@ public final class AvatarBackdrop {
             if (chatIsOpen()) revealStart = 0;
             if (fade <= 0f) {
                 if (chatIsOpen() || nativeChat) return;
-                if (print != null) {
-                    print.draw(canvas, listScene, bounds.width(), bounds.height(), SchemeColors.baseColor(),
-                            printOpacity, grain, false);
-                } else if (glassBars && Aurora.isOn()) {
-                    Aurora.draw(canvas, bounds);
-                }
+                if (glassBars && !ScenePainter.NONE.equals(listScene) && drawInbox(canvas, bounds)) invalidateSelf();
                 if (InboxFlow.mounted()) drawHeader(canvas, bounds);
                 return;
             }
-            if (Landscape.PHOTO.equals(chatScene) && bound != avatarShader) {
-                if (avatarShader == null) bind(shader, placeholder(), 1f, 1f);
-                else bind(shader, avatarShader, avatar.getWidth(), avatar.getHeight());
-                bound = avatarShader;
-            }
-            shader.setFloatUniform("iResolution", bounds.width(), bounds.height());
-            shader.setFloatUniform("iTime", 0f);
-            applyUniforms(shader, bounds.width(), bounds.height());
-            paint.setShader(shader);
-            canvas.drawRect(bounds, paint);
+            describeChat();
+            chatPainter.draw(canvas, chatScene, chatLook, bounds.width(), bounds.height(), density,
+                    ChatMotion.CHAT, eyeX, eyeY, iris);
             if (!chatIsOpen()) {
                 invalidateSelf();
             }
+        }
+
+        /** Returns whether the scene is still drifting. */
+        private boolean drawInbox(Canvas canvas, Rect bounds) {
+            long now = SystemClock.uptimeMillis();
+            float speed = Landscape.motion(InboxFlow.mounted())
+                    ? Math.max(0f, Math.min(1f, (awakeUntil - now) / (float) REST_MS)) : 0f;
+            listClock += Math.min(64L, now - listStamp) * speed;
+            listStamp = now;
+            listLook.base = SchemeColors.baseColor();
+            listLook.warm = ChatTone.accent();
+            listLook.cool = ChatTone.counter(listLook.warm);
+            listLook.clock = (long) listClock;
+            listPainter.draw(canvas, listScene, listLook, bounds.width(), bounds.height(), 1f, STILL, 0, 0, 1f);
+            return speed > 0f;
         }
 
         @Override

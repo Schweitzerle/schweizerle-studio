@@ -32,11 +32,12 @@ fi
 "$bt/aapt2" link -I "$platform" --manifest "$work/AndroidManifest.xml" -o "$work/base.apk"
 javac --release 17 -classpath "$platform" -d "$work/classes" $(find extensions/extension/src/main/java -name '*.java') "${extra[@]}"
 javac --release 17 -classpath "$platform:$work/classes" -d "$work/checks" tools/StudioTest.java tools/ChatMotionTest.java tools/PortraitPaletteTest.java tools/ParticleFieldTest.java tools/SkyTest.java
-java -ea -cp "$platform:$work/classes:$work/checks" app.schweizerle.extension.beeper.settings.StudioTest
-java -ea -cp "$platform:$work/classes:$work/checks" app.schweizerle.extension.beeper.ChatMotionTest
-java -ea -cp "$platform:$work/classes:$work/checks" app.schweizerle.extension.beeper.PortraitPaletteTest
-java -ea -cp "$platform:$work/classes:$work/checks" app.schweizerle.extension.beeper.ParticleFieldTest
-java -ea -cp "$platform:$work/classes:$work/checks" app.schweizerle.extension.beeper.SkyTest
+pids=()
+for check in settings.StudioTest ChatMotionTest PortraitPaletteTest ParticleFieldTest SkyTest; do
+    java -ea -cp "$platform:$work/classes:$work/checks" "app.schweizerle.extension.beeper.$check" &
+    pids+=($!)
+done
+for pid in "${pids[@]}"; do wait "$pid"; done
 cd "$work"
 "$bt/d8" --min-api 33 --lib "$platform" $(find classes -name '*.class')
 zip -q base.apk classes.dex

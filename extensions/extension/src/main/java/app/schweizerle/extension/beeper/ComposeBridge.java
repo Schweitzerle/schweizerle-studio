@@ -2,16 +2,22 @@ package app.schweizerle.extension.beeper;
 
 import android.util.Log;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Proxy;
 
 /**
- * The three Compose modifiers the patches add to Beeper's own elements, under their names in
- * 4.64.0. If one is missing, the element keeps the modifier it came with.
+ * The Compose modifiers the patches add to Beeper's own elements, under their names in 4.64.0.
+ * If one is missing, the element keeps the modifier it came with.
  */
 final class ComposeBridge {
     private static Method background, padding, corner;
     private static boolean unavailable;
+    private static Method positioned, drawBehind, then;
+    private static Class<?> function;
+    private static Object empty;
+    private static boolean followFailed;
 
     private ComposeBridge() {
     }
@@ -34,6 +40,54 @@ final class ComposeBridge {
         } catch (ReflectiveOperationException | RuntimeException e) {
             return unavailable(modifier, e);
         }
+    }
+
+    /** One callback of Compose, which hands over a single argument and expects nothing back. */
+    interface Callback {
+        void call(Object argument);
+    }
+
+    /**
+     * Puts two callbacks in front of a background: one gets the element's coordinates whenever it
+     * has moved, the other runs right before the background is drawn.
+     */
+    static Object follow(Object background, Callback moved, Callback drawing) {
+        if (followFailed) return background;
+        try {
+            if (then == null) {
+                ClassLoader loader = ComposeBridge.class.getClassLoader();
+                Class<?> modifier = Class.forName("androidx.compose.ui.Modifier", false, loader);
+                function = Class.forName("vd5", false, loader);
+                Field companion = Class.forName("x39", true, loader).getDeclaredField("c");
+                companion.setAccessible(true);
+                empty = companion.get(null);
+                positioned = find(loader, "fjh", "b", null, function);
+                drawBehind = find(loader, "wsg", "b", null, function);
+                then = modifier.getMethod("then", modifier);
+            }
+            Object placed = positioned.invoke(null, empty, proxy(moved));
+            return then.invoke(drawBehind.invoke(null, placed, proxy(drawing)), background);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            followFailed = true;
+            Log.w("SchweizerlePatches", "Bubble position unavailable", e);
+            return background;
+        }
+    }
+
+    private static Object proxy(Callback callback) {
+        return Proxy.newProxyInstance(function.getClassLoader(), new Class<?>[]{function}, (self, method, args) -> {
+            switch (method.getName()) {
+                case "equals":
+                    return self == args[0];
+                case "hashCode":
+                    return System.identityHashCode(self);
+                case "toString":
+                    return "SchweizerleCallback";
+                default:
+                    if (args != null && args.length == 1) callback.call(args[0]);
+                    return null;
+            }
+        });
     }
 
     private static boolean ready(Object modifier) {

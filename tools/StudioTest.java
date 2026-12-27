@@ -1,7 +1,8 @@
 package app.schweizerle.extension.beeper.settings;
 
 import app.schweizerle.extension.beeper.Optics;
-import app.schweizerle.extension.beeper.Opal;
+import app.schweizerle.extension.beeper.InboxFinish;
+import app.schweizerle.extension.beeper.ScenePainter;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -41,22 +42,17 @@ public final class StudioTest {
         assert OWN_BUBBLE_OPACITY.get(upgraded) == .2f && SURFACE_OPACITY.get(upgraded) == .2f;
         History surfaceSteps = new History(upgraded);
         upgraded.data.put(FINISH.key, Optics.SATIN);
-        upgraded.data.put(CHAT_SCENE.key, Opal.SCENE);
+        upgraded.data.put(CHAT_SCENE.key, ScenePainter.OPAL);
         upgraded.data.put(DEPTH.key, .94f);
         surfaceSteps.record(upgraded);
         assert FINISH.get(surfaceSteps.move(-1)).equals(Optics.PRISM);
         assert new Draft(surfaceSteps.move(1).data).data.equals(upgraded.data);
-        Draft classic = new Draft(PRESETS.stream().filter(p -> p.name.equals("Classic")).findFirst().get().values);
-        Draft trial = new Draft(classic.data);
-        History trialSteps = new History(trial);
-        trial.tryOpal();
-        trialSteps.record(trial);
-        assert BACKDROP.get(trial) && DRIFT.get(trial) && CHAT_SCENE.get(trial).equals(Opal.SCENE);
-        assert FINISH.get(trial).equals(Optics.PRISM) && MATERIAL.get(trial).equals("glass");
-        assert LIST_STYLE.get(trial).equals(LIST_STYLE.get(classic)) && !GLASS_BARS.get(trial);
-        assert trialSteps.move(-1).data.equals(classic.data);
+        variants(defaults);
+        listOpacity();
         assert BAR_STYLE.values.length == 6;
-        assert INBOX_FINISH.values.length == 8;
+        assert INBOX_FINISH.values.length == 10;
+        // The instant photo is gone. Whoever had chosen it gets plain rows.
+        assert INBOX_FINISH.get(new Draft(java.util.Collections.singletonMap(INBOX_FINISH.key, "photo"))).equals(InboxFinish.NONE);
         assert PARTICLES.get(defaults) && FORCE.get(defaults) > 0;
         Draft menu=new Draft(defaults.data);
         menu.data.put(POPUP.key,"astral");
@@ -91,10 +87,6 @@ public final class StudioTest {
                     assert BAR_STYLE.get(changes.move(1)).equals(bar);
                 }
             }
-            trial.data.put(LIST_STYLE.key, style);
-            trial.useContact();
-            assert LIST_STYLE.get(new Draft(trial.data)).equals(style);
-            assert BACKDROP.get(trial) && CHAT_SCENE.get(trial).equals("photo");
         }
         Draft custom = new Draft(defaults.data);
         custom.data.put(GRAIN.key, .77f);
@@ -109,7 +101,7 @@ public final class StudioTest {
         assert !history.canUndo() && history.canRedo();
         assert history.move(1).data.equals(custom.data);
         history.move(-1);
-        history.record(new Draft(PRESETS.get(0).values));
+        history.record(new Draft(PRESETS.get(1).values));
         assert !history.canRedo();
         for (int i = 0; i < 45; i++) {
             custom.data.put(GRAIN.key, i / 100f);
@@ -134,5 +126,42 @@ public final class StudioTest {
         migrated.data.put(GLASS_BARS.key, true);
         assert GLASS_BARS.get(new Draft(migrated.data));
         System.out.println("Studio: " + seen.size() + " looks, " + defaults.data.size() + " options, migration OK");
+    }
+
+    /** Every card changes the draft to a valid state, is then the selected one, and no value lacks a card. */
+    private static void variants(Draft defaults) {
+        Object[][] rails = {{Variants.INBOX_SCENES, LIST_BACKGROUND}, {Variants.CHAT_SCENES, CHAT_SCENE},
+                {Variants.HEADERS, BAR_STYLE}, {Variants.ROWS, LIST_STYLE}, {Variants.DECORS, INBOX_FINISH},
+                {Variants.HEADER_DECORS, HEADER_FINISH}, {Variants.GLASS, FINISH}, {Variants.DATES, DAY_STYLE},
+                {Variants.TILES, Options.TILES}, {Variants.POPUPS, POPUP}, {Variants.TINTS, BUBBLE_TINT},
+                {Variants.LOGOS, BADGE_STYLE}, {Variants.RIPPLES, WAVES}};
+        for (Object[] rail : rails) {
+            @SuppressWarnings("unchecked") java.util.List<Variants.Variant> cards = (java.util.List<Variants.Variant>) rail[0];
+            Choice choice = (Choice) rail[1];
+            Set<Object> offered = new HashSet<>();
+            for (Variants.Variant card : cards) {
+                Draft on = defaults.with(card.values);
+                assert new Draft(on.data).data.equals(on.data) : card.label;
+                assert on.data.size() == defaults.data.size() : card.label;
+                assert Variants.selected(cards, on) == card : card.label;
+                offered.add(card.values.get(choice.key));
+            }
+            assert offered.containsAll(java.util.Arrays.asList(choice.values)) : choice.key;
+            assert cards.stream().filter(card -> card.isIn(defaults)).count() == 1 : choice.key;
+        }
+        // Beeper's own background keeps the chosen scene for later.
+        Draft fjord = defaults.with(Variants.CHAT_SCENES.get(5).values);
+        Draft off = fjord.with(Variants.CHAT_SCENES.get(7).values);
+        assert !BACKDROP.get(off) && CHAT_SCENE.get(off).equals(ScenePainter.FJORD);
+        for (Tool.Screen screen : Tool.Screen.values()) assert screen.tools().get(0).isLooks() && screen.tools().size() <= 5;
+    }
+
+    /** The inbox had the chat's opacity before it got its own. */
+    private static void listOpacity() {
+        Map<String, Object> old = new HashMap<>();
+        old.put(PRINT_OPACITY.key, .3f);
+        assert LIST_OPACITY.get(new Draft(old)) == .3f;
+        old.put(LIST_OPACITY.key, .9f);
+        assert LIST_OPACITY.get(new Draft(old)) == .9f && PRINT_OPACITY.get(new Draft(old)) == .3f;
     }
 }

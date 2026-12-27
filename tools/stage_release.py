@@ -46,7 +46,7 @@ tools/preview.sh tools/verify_bundle.py tools/stage_release.py tools/publish_rel
 for pattern in ("patches/src/**/*.kt", "extensions/extension/src/**/*.java", "tools/*.java",
                 "tools/fakes/*.java", ".github/scripts/generate_patches_readme.py"):
     files.update(p.relative_to(root).as_posix() for p in root.glob(pattern))
-files.update(re.findall(r"docs/design/studio/[\w-]+\.png", (root / "README.md").read_text()))
+files.update(re.findall(r"docs/design/studio/[\w-]+\.webp", (root / "README.md").read_text()))
 for name in files:
     path = root / name
     if path.resolve() != path or not path.is_file():

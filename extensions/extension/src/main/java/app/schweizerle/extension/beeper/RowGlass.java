@@ -212,16 +212,21 @@ public final class RowGlass {
         c.drawRoundRect(b, r, r, BADGE_FILL);
     }
 
-    public static void drawPreviewRow(Canvas c, float top, String style, int tone, int second, float strength, float mix,
-                                      boolean unread, int base, int accent, String finish, float detail) {
-        drawSample(c,top,350,style,tone,second,strength,mix,unread,base,accent,finish,detail);
-    }
+    /** One row in the studio. It keeps its gradients for as long as nothing about it changes. */
+    public static final class Sample {
+        private InboxSurface surface;
+        private int state;
 
-    public static void drawSample(Canvas c, float top, float width, String style, int tone, int second,
-                                  float strength, float mix, boolean unread, int base, int accent,
-                                  String finish, float detail) {
-        new InboxSurface(style, tone, second, strength, mix, unread,
-                width, 63, 1f, base, accent, finish, detail).draw(c, 0, top);
+        public void draw(Canvas c, float top, float width, float height, String style, int tone, int second,
+                         float strength, float mix, boolean unread, int base, int accent, String finish, float detail) {
+            int next = java.util.Objects.hash(width, height, style, tone, second, strength, mix, unread, base, accent, finish, detail);
+            if (surface == null || next != state) {
+                state = next;
+                surface = new InboxSurface(style, tone, second, strength, mix, unread,
+                        width, height, 1f, base, accent, finish, detail);
+            }
+            surface.draw(c, 0, top);
+        }
     }
 
     private static String listStyle() {

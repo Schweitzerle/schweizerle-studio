@@ -26,6 +26,10 @@ public final class PatchSettings {
     public static final String KEY_PRINT_OPACITY = "print_opacity";
     public static final float DEFAULT_GRAIN = 0.55f;
     public static final float DEFAULT_PRINT_OPACITY = 0.65f;
+    public static final String KEY_LIST_OPACITY = "list_scene_opacity";
+    public static final float DEFAULT_LIST_OPACITY = 0.6f;
+    public static final String KEY_WAVES = "chat_waves";
+    public static final String DEFAULT_WAVES = ChatMotion.WAVES_TOUCH;
     public static final String KEY_BACKDROP = "avatar_backdrop";
     public static final String KEY_BACKDROP_STRENGTH = "backdrop_strength";
     public static final String KEY_BACKDROP_SATURATION = "backdrop_saturation";
@@ -75,7 +79,7 @@ public final class PatchSettings {
     public static final String DEFAULT_BADGE_STYLE = Badges.STYLE_GLASS;
     public static final String DEFAULT_BAR_STYLE = Surfaces.BARS_FADE;
     public static final String DEFAULT_LIST_STYLE = RowGlass.LIST_SHEET;
-    public static final String DEFAULT_LIST_BACKGROUND = Aurora.AURORA;
+    public static final String DEFAULT_LIST_BACKGROUND = ScenePainter.AURORA;
     public static final String DEFAULT_MATERIAL = Surfaces.MATERIAL_GLASS;
 
     private static final String PREFERENCES_NAME = "schweizerle_patches";
@@ -140,7 +144,8 @@ public final class PatchSettings {
     static void reload() {
         InboxFlow.reset();
         AvatarBackdrop.resetSettings();
-        Aurora.resetSettings();
+        ChatMotion.resetSettings();
+        BubbleGlass.resetSettings();
         SchemeColors.resetSettings();
         Surfaces.resetSettings();
         MenuSurface.reset();
