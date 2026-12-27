@@ -13,7 +13,7 @@ Die lokale Datei `.mpp` funktioniert ohne GitHub. Eine automatische Quelle benö
 
 Die Entwicklung bleibt im privaten Repository. Morphe liest das öffentliche Repository `Schweitzerle/schweizerle-studio`. Es enthält nur den Inhalt des geprüften Quellarchivs, keinen Verlauf und keine Notizen. Der private Bundle-Schlüssel bleibt auf dem eigenen Rechner.
 
-1. Version in `gradle.properties` erhöhen und in `CHANGELOG.md` beschreiben.
+1. Version in `gradle.properties` erhöhen und in `CHANGELOG.md` beschreiben: Überschrift `## 1.2.0 (2026-12-27)`, Punkte `- **Beeper - Chat:** …`. Der Morphe Manager liest nur Überschriften mit Datum. Bis Version 2.10 zeigt er ein Update nur an, wenn ein Punkt die App nennt.
 2. Wie oben bauen, prüfen und mit `tools/stage_release.py` bereitstellen.
 3. `python3 tools/publish_release.py` legt den öffentlichen Stand unter `build/public/` an und lädt nichts hoch. Inhalt und Absender des Commits prüfen.
 4. `python3 tools/publish_release.py --publish` veröffentlicht zuerst Tag und Download, danach das Manifest auf `main`.

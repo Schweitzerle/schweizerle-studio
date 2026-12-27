@@ -19,7 +19,7 @@ repo = re.fullmatch(r"https://github\.com/([\w.-]+/[\w.-]+)/releases/download/.+
 tag = f"v{version}"
 public = root / "build/public"
 publish = "--publish" in sys.argv[1:]
-notes = re.search(rf"^## {re.escape(version)}\n(.*?)(?=^## |\Z)", (root / "CHANGELOG.md").read_text(), re.MULTILINE | re.DOTALL)
+notes = re.search(rf"^## {re.escape(version)} \([\d-]+\)\n(.*?)(?=^## |\Z)", (root / "CHANGELOG.md").read_text(), re.MULTILINE | re.DOTALL)
 if not notes:
     raise ValueError(f"No changelog entry for {version}")
 
